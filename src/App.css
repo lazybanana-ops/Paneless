@@ -3,6 +3,9 @@
 @layer components {
   .app-shell {
     @apply mx-auto min-h-screen max-w-[1480px] bg-surface text-ink;
+    transition:
+      background-color 200ms var(--ease),
+      color 200ms var(--ease);
   }
 
   .page-container {
@@ -55,7 +58,25 @@
     font-size: 13px;
   }
 
+  .theme-toggle {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-control
+      bg-canvas px-3 text-sm font-semibold text-muted transition-colors
+      hover:bg-soft hover:text-ink;
+  }
+
+  .theme-toggle .icon {
+    @apply size-5;
+  }
+
   @media (max-width: 760px) {
+    .theme-toggle {
+      @apply ml-auto size-11 p-0;
+    }
+
+    .theme-toggle span {
+      @apply sr-only;
+    }
+
     .site-footer {
       @apply flex-wrap gap-4;
     }

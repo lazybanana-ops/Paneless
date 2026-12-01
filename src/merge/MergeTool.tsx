@@ -1,7 +1,7 @@
-﻿import { useEffect, useRef, useState } from "react";
-import { SiteHeader } from "../landing/SiteHeader";
-import { ToolIcon } from "../components/ToolIcon";
-import { SiteFooter } from "../components/SiteFooter";
+import { useEffect, useRef, useState } from "react";
+import { PdfDropzone } from "../editor/PdfDropzone";
+import { PdfEditorShell } from "../editor/PdfEditorShell";
+import { getTool } from "../editor/toolCatalog";
 import "./MergePdf.css";
 
 type SelectedFile = { id: string; file: File };
@@ -13,7 +13,6 @@ export default function MergePdf() {
   const [download, setDownload] = useState("");
   const worker = useRef<Worker | null>(null);
   const resultUrl = useRef("");
-  const input = useRef<HTMLInputElement>(null);
 
   useEffect(
     () => () => {
@@ -30,16 +29,15 @@ export default function MergePdf() {
     setError("");
   }
 
-  function addFiles(incoming: FileList | File[]) {
+  function addFiles(incoming: File[]) {
     if (busy) return;
     clearResult();
 
-    const added = Array.from(incoming);
-    const valid = added.filter(
+    const valid = incoming.filter(
       (file) => /\.pdf$/i.test(file.name) && file.size > 0,
     );
 
-    if (valid.length !== added.length) {
+    if (valid.length !== incoming.length) {
       setError(
         "Only non-empty PDF files can be added. Other files were skipped.",
       );
@@ -107,166 +105,132 @@ export default function MergePdf() {
     }
   }
 
+  const tool = getTool("merge");
+  if (!tool) return null;
+
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <SiteHeader />
-      <main id="main" className="merge-page page-container">
-        <a className="text-link" href="#">
-          Back to Paneless
-        </a>
+    <PdfEditorShell
+      tool={tool}
+      title="Merge your PDFs."
+      description="Merge PDFs into one document. In your order. In your browser."
+    >
+      <section className="merge-workspace" aria-label="Merge PDF files">
+        <PdfDropzone
+          icon="merge"
+          title="Start with your PDFs"
+          description="Drop files here, or choose them from your device."
+          buttonLabel={files.length ? "Add more PDFs" : "Choose PDF files"}
+          multiple
+          disabled={busy}
+          onFiles={addFiles}
+        />
 
-        <header className="merge-heading">
-          <h1>Merge your PDFs.</h1>
-          <p>Merge PDFs into one document. In your order. In your browser.</p>
-        </header>
-
-        <section className="merge-workspace" aria-label="Merge PDF files">
-          <div
-            className="merge-dropzone"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              addFiles(event.dataTransfer.files);
-            }}
-          >
-            <ToolIcon name="merge" />
-            <h2>Start with your PDFs</h2>
-            <p>Drop files here, or choose them from your device.</p>
-            <input
-              ref={input}
-              type="file"
-              accept=".pdf,application/pdf"
-              multiple
-              hidden
-              disabled={busy}
-              onChange={(event) => {
-                if (event.target.files) addFiles(event.target.files);
-                event.target.value = "";
-              }}
-            />
-            <button
-              className="button button-primary"
-              disabled={busy}
-              onClick={() => input.current?.click()}
-            >
-              {files.length ? "Add more PDFs" : "Choose PDF files"}
-            </button>
-          </div>
-
-          {files.length > 0 && (
-            <div className="merge-files">
-              <div className="merge-list-heading">
-                <h2>{files.length} files · top to bottom</h2>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    clearResult();
-                    setFiles([]);
-                  }}
-                >
-                  Clear all
-                </button>
-              </div>
-
-              <ol>
-                {files.map((item, index) => (
-                  <li key={item.id}>
-                    <span className="merge-position">{index + 1}</span>
-                    <div className="merge-file-name">
-                      <strong>{item.file.name}</strong>
-                      <span>
-                        {(item.file.size / 1024 / 1024).toFixed(2)} MB
-                      </span>
-                    </div>
-                    <div className="merge-file-actions">
-                      <button
-                        disabled={busy || index === 0}
-                        aria-label={`Move ${item.file.name} up`}
-                        onClick={() => moveFile(index, -1)}
-                      >
-                        Up
-                      </button>
-                      <button
-                        disabled={busy || index === files.length - 1}
-                        aria-label={`Move ${item.file.name} down`}
-                        onClick={() => moveFile(index, 1)}
-                      >
-                        Down
-                      </button>
-                      <button
-                        disabled={busy}
-                        aria-label={`Remove ${item.file.name}`}
-                        onClick={() => {
-                          clearResult();
-                          setFiles((current) =>
-                            current.filter((file) => file.id !== item.id),
-                          );
-                        }}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-
-              <div className="merge-actions">
-                <button
-                  className="button button-primary"
-                  disabled={busy || files.length < 2}
-                  onClick={merge}
-                >
-                  {busy ? "Merging PDFs…" : "Merge PDFs"}
-                </button>
-                {busy && (
-                  <button className="button button-secondary" onClick={cancel}>
-                    Cancel
-                  </button>
-                )}
-                {files.length < 2 && <p>Add one more PDF to merge.</p>}
-              </div>
+        {files.length > 0 && (
+          <div className="merge-files">
+            <div className="merge-list-heading">
+              <h2>{files.length} files · top to bottom</h2>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  clearResult();
+                  setFiles([]);
+                }}
+              >
+                Clear all
+              </button>
             </div>
-          )}
 
-          {error && (
-            <p className="merge-error" role="alert">
-              {error}
+            <ol>
+              {files.map((item, index) => (
+                <li key={item.id}>
+                  <span className="merge-position">{index + 1}</span>
+                  <div className="merge-file-name">
+                    <strong>{item.file.name}</strong>
+                    <span>
+                      {(item.file.size / 1024 / 1024).toFixed(2)} MB
+                    </span>
+                  </div>
+                  <div className="merge-file-actions">
+                    <button
+                      disabled={busy || index === 0}
+                      aria-label={`Move ${item.file.name} up`}
+                      onClick={() => moveFile(index, -1)}
+                    >
+                      Up
+                    </button>
+                    <button
+                      disabled={busy || index === files.length - 1}
+                      aria-label={`Move ${item.file.name} down`}
+                      onClick={() => moveFile(index, 1)}
+                    >
+                      Down
+                    </button>
+                    <button
+                      disabled={busy}
+                      aria-label={`Remove ${item.file.name}`}
+                      onClick={() => {
+                        clearResult();
+                        setFiles((current) =>
+                          current.filter((file) => file.id !== item.id),
+                        );
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <div className="merge-actions">
+              <button
+                className="button button-primary"
+                disabled={busy || files.length < 2}
+                onClick={merge}
+              >
+                {busy ? "Merging PDFs…" : "Merge PDFs"}
+              </button>
+              {busy && (
+                <button className="button button-secondary" onClick={cancel}>
+                  Cancel
+                </button>
+              )}
+              {files.length < 2 && <p>Add one more PDF to merge.</p>}
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <p className="merge-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div aria-live="polite">
+          {busy && (
+            <p className="merge-status">
+              Processing on your device. Large files may take a moment.
             </p>
           )}
-          <div aria-live="polite">
-            {busy && (
-              <p className="merge-status">
-                Processing on your device. Large files may take a moment.
-              </p>
-            )}
-            {download && (
-              <div className="merge-result">
-                <p>Your merged PDF is ready.</p>
-                <a
-                  className="button button-dark"
-                  href={download}
-                  download="merged.pdf"
-                >
-                  Download merged PDF
-                </a>
-              </div>
-            )}
-          </div>
-        </section>
+          {download && (
+            <div className="merge-result">
+              <p>Your merged PDF is ready.</p>
+              <a
+                className="button button-dark"
+                href={download}
+                download="merged.pdf"
+              >
+                Download merged PDF
+              </a>
+            </div>
+          )}
+        </div>
+      </section>
 
-        <p className="merge-privacy">
-          Your files stay on this device. No uploads, no account.
-        </p>
-        <p className="merge-limits">
-          Pages are copied in file order. Bookmarks, interactive forms, and
-          digital signatures are not preserved. Password-protected PDFs are not
-          supported. File capacity depends on your device’s available memory.
-        </p>
-      </main>
-      <SiteFooter />
-    </div>
+      <p className="merge-limits">
+        Pages are copied in file order. Bookmarks, interactive forms, and
+        digital signatures are not preserved. Password-protected PDFs are not
+        supported. File capacity depends on your device’s available memory.
+      </p>
+    </PdfEditorShell>
   );
 }

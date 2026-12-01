@@ -7,7 +7,7 @@
   .document-demo {
     @apply bg-surface overflow-hidden;
     border-radius: 16px;
-    box-shadow: 0 12px 48px #173f651a;
+    box-shadow: 0 12px 48px color-mix(in srgb, var(--color-ink) 12%, transparent);
   }
   .window-bar {
     @apply border-b border-line flex items-center gap-5 text-muted bg-canvas;
@@ -81,26 +81,29 @@
     border-color: var(--color-brand);
   }
   .paper {
-    @apply w-full bg-surface relative overflow-hidden;
+    @apply w-full relative overflow-hidden;
+    background: var(--color-page);
+    color: var(--color-page-ink);
     height: 152px;
     max-width: 112px;
     padding: 12px 10px;
     transform: rotate(var(--rotation));
     transition: transform 300ms var(--ease);
-    box-shadow: 0 2px 5px #173f6514;
+    box-shadow: 0 2px 5px color-mix(in srgb, var(--color-page-ink) 10%, transparent);
   }
   .paper-brand {
-    @apply block text-muted;
+    @apply block;
+    color: var(--color-page-muted);
     font-size: 6px;
     margin-bottom: 10px;
   }
   .paper strong {
     @apply block;
     font: 700 18px/1.1 var(--font-sans);
-    color: var(--color-ink);
+    color: var(--color-page-ink);
   }
   .paper-1 {
-    @apply bg-coral-soft;
+    background: var(--color-page-coral-soft);
   }
   .paper-sun {
     @apply bg-coral mt-4;
@@ -109,7 +112,8 @@
     border-radius: 64px 64px 0 0;
   }
   .paper-bottom {
-    @apply absolute text-muted;
+    @apply absolute;
+    color: var(--color-page-muted);
     font-size: 6px;
     bottom: 12px;
     left: 10px;
@@ -117,7 +121,7 @@
   .paper-line {
     height: 3px;
     width: 66%;
-    background: var(--color-line);
+    background: var(--color-page-line);
     margin-top: 5px;
   }
   .paper-line.wide {
@@ -125,7 +129,8 @@
     width: 95%;
   }
   .paper-photo {
-    @apply bg-soft overflow-hidden relative;
+    @apply overflow-hidden relative;
+    background: var(--color-page-soft);
     height: 40px;
     margin-top: 10px;
   }
@@ -142,7 +147,8 @@
     @apply mt-3 grid gap-2;
   }
   .paper-list i {
-    @apply block bg-canvas;
+    @apply block;
+    background: var(--color-page-soft);
     height: 6px;
   }
   .page-number {

@@ -9,6 +9,27 @@
       content="Paneless is a free, open-source PDF toolkit in the making. Merge, split, rotate, and rearrange PDFs in your browser, without uploading your files."
     />
     <meta name="theme-color" content="#f3f9fd" />
+    <script>
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem("freedf-theme");
+        } catch {
+          // Fall back to the operating-system preference when storage is blocked.
+        }
+        const theme =
+          saved === "light" || saved === "dark"
+            ? saved
+            : matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute("content", theme === "dark" ? "#0b1724" : "#f3f9fd");
+      })();
+    </script>
     <title>Paneless — Your PDFs. Your browser. Your business.</title>
   </head>
   <body>

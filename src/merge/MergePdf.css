@@ -99,7 +99,7 @@
   }
 
   .merge-error {
-    @apply rounded-xl bg-red-50 p-4 text-red-800;
+    @apply rounded-xl bg-danger-soft p-4 text-danger-ink;
     overflow-wrap: anywhere;
   }
 

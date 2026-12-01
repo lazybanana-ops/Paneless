@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { SiteHeader } from "../landing/SiteHeader";
-import { SiteFooter } from "../components/SiteFooter";
-import "../merge/MergePdf.css";
+import { PdfDropzone } from "../editor/PdfDropzone";
+import { PdfEditorShell } from "../editor/PdfEditorShell";
+import { getTool } from "../editor/toolCatalog";
 import { VisualPages } from "./PagePreview";
+import "../merge/MergePdf.css";
 import "./Reorder.css";
 
 export default function ReorderTool() {
@@ -13,8 +14,6 @@ export default function ReorderTool() {
   const [download, setDownload] = useState("");
   const worker = useRef<Worker | null>(null);
   const result = useRef("");
-
-  const input = useRef<HTMLInputElement>(null);
 
   useEffect(
     () => () => {
@@ -100,120 +99,94 @@ export default function ReorderTool() {
     });
   }
 
+  const tool = getTool("reorder");
+  if (!tool) return null;
+
   return (
-    <div className="app-shell">
-      <SiteHeader />
-      <main id="main" className="merge-page page-container">
-        <a className="text-link" href="#">
-          Back to Paneless
-        </a>
-        <header className="merge-heading">
-          <h1>Reorder your pages.</h1>
-          <p>Arrange your PDF pages and save a new copy.</p>
-        </header>
-        <section className="merge-workspace" aria-label="Reorder PDF pages">
-          <div
-            className="merge-dropzone"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              if (event.dataTransfer.files[0])
-                process(event.dataTransfer.files[0]);
-            }}
-          >
-            <h2>{file ? file.name : "Start with a PDF"}</h2>
-            <p>Drop one PDF here, or choose it from your device.</p>
-            <input
-              hidden
-              ref={input}
-              type="file"
-              accept=".pdf,application/pdf"
-              disabled={busy}
-              onChange={(event) => {
-                if (event.target.files?.[0]) process(event.target.files[0]);
-                event.target.value = "";
-              }}
-            />
-            <button
-              className="button button-primary"
-              disabled={busy}
-              onClick={() => input.current?.click()}
-            >
-              {file ? "Choose another PDF" : "Choose PDF"}
-            </button>
-          </div>
-          {file && (
-            <div className="merge-files">
-              <div className="merge-list-heading">
-                <h2>{order.length} pages · top to bottom</h2>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    clearResult();
-                    setOrder((current) => [...current].sort((a, b) => a - b));
-                  }}
-                >
-                  Reset order
-                </button>
-              </div>
-              <p>
-                Drag pages or use Move earlier and Move later. Labels show
-                original page numbers.
-              </p>
-              <VisualPages
-                key={file.name + file.lastModified}
-                file={file}
-                order={order}
-                busy={busy}
-                move={move}
-              />
-              {order.length === 1 && <p>This PDF contains one page.</p>}
-              <div className="merge-actions">
-                <button
-                  className="button button-primary"
-                  disabled={busy}
-                  onClick={() => process(file, order)}
-                >
-                  Save reordered PDF
-                </button>
-              </div>
-            </div>
-          )}
-          {busy && (
-            <div className="merge-actions">
-              <p role="status">Processing on your device…</p>
-              <button className="button button-secondary" onClick={cancel}>
-                Cancel
+    <PdfEditorShell
+      tool={tool}
+      title="Reorder your pages."
+      description="Arrange your PDF pages and save a new copy."
+    >
+      <section className="merge-workspace" aria-label="Reorder PDF pages">
+        <PdfDropzone
+          title={file ? file.name : "Start with a PDF"}
+          description="Drop one PDF here, or choose it from your device."
+          buttonLabel={file ? "Choose another PDF" : "Choose PDF"}
+          disabled={busy}
+          onFiles={(files) => {
+            if (files[0]) process(files[0]);
+          }}
+        />
+        {file && (
+          <div className="merge-files">
+            <div className="merge-list-heading">
+              <h2>{order.length} pages · top to bottom</h2>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  clearResult();
+                  setOrder((current) => [...current].sort((a, b) => a - b));
+                }}
+              >
+                Reset order
               </button>
             </div>
-          )}
-          {error && (
-            <p className="merge-error" role="alert">
-              {error}
+            <p>
+              Drag pages or use Move earlier and Move later. Labels show
+              original page numbers.
             </p>
-          )}
-          <div aria-live="polite">
-            {download && (
-              <div className="merge-result">
-                <p>Your reordered PDF is ready.</p>
-                <a
-                  className="button button-dark"
-                  href={download}
-                  download={`${file?.name.replace(/\.pdf$/i, "")}-reordered.pdf`}
-                >
-                  Download reordered PDF
-                </a>
-              </div>
-            )}
+            <VisualPages
+              key={file.name + file.lastModified}
+              file={file}
+              order={order}
+              busy={busy}
+              move={move}
+            />
+            {order.length === 1 && <p>This PDF contains one page.</p>}
+            <div className="merge-actions">
+              <button
+                className="button button-primary"
+                disabled={busy}
+                onClick={() => process(file, order)}
+              >
+                Save reordered PDF
+              </button>
+            </div>
           </div>
-        </section>
-        <p className="merge-privacy">Your files stay on this device.</p>
-        <p className="merge-limits">
-          The saved copy contains the pages in your chosen order. Interactive
-          forms, bookmarks, and digital signatures are omitted.
-        </p>
-      </main>
-      <SiteFooter />
-    </div>
+        )}
+        {busy && (
+          <div className="merge-actions">
+            <p role="status">Processing on your device…</p>
+            <button className="button button-secondary" onClick={cancel}>
+              Cancel
+            </button>
+          </div>
+        )}
+        {error && (
+          <p className="merge-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div aria-live="polite">
+          {download && (
+            <div className="merge-result">
+              <p>Your reordered PDF is ready.</p>
+              <a
+                className="button button-dark"
+                href={download}
+                download={`${file?.name.replace(/\.pdf$/i, "")}-reordered.pdf`}
+              >
+                Download reordered PDF
+              </a>
+            </div>
+          )}
+        </div>
+      </section>
+      <p className="merge-limits">
+        The saved copy contains the pages in your chosen order. Interactive
+        forms, bookmarks, and digital signatures are omitted.
+      </p>
+    </PdfEditorShell>
   );
 }

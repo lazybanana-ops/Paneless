@@ -10,6 +10,8 @@ export type IconName =
   | "image"
   | "code"
   | "check"
+  | "moon"
+  | "sun"
   | "menu"
   | "close";
 export function Icon({ name }: { name: IconName }) {
@@ -47,6 +49,13 @@ export function Icon({ name }: { name: IconName }) {
     ),
     code: <path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" />,
     check: <path d="m5 12 4 4L19 6" />,
+    moon: <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.7 6.7 0 0 0 21 12.8Z" />,
+    sun: (
+      <>
+        <circle cx="12" cy="12" r="3.5" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41" />
+      </>
+    ),
     menu: <path d="M4 6h16M4 12h16M4 18h16" />,
     close: <path d="m6 6 12 12M6 18 18 6" />,
   };

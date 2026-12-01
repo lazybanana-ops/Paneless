@@ -9,9 +9,9 @@
   align-items: stretch;
   padding: 16px;
   gap: 16px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-line);
   border-radius: 12px;
-  background: #f5f4f1;
+  background: var(--color-canvas);
   cursor: grab;
   min-width: 0;
 }
@@ -19,8 +19,8 @@
   display: block;
   width: 100%;
   height: auto;
-  background: white;
-  box-shadow: 0 2px 8px #0001;
+  background: var(--color-page);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 10%, transparent);
   min-height: 100px;
 }
 .reorder-page-label {

@@ -11,19 +11,21 @@ const toolkit: {
 }[] = [
   {
     name: "Merge PDFs",
-    href: "#merge",
+    href: "#tools/merge",
     icon: "merge",
     description: "Bring separate files together",
     detail: "Combine multiple PDFs into one document, in the order you choose.",
   },
   {
     name: "Split PDF",
+    href: "#tools/split",
     icon: "split",
     description: "Keep only the pages you need",
     detail: "Extract a page range or separate a document into individual PDFs.",
   },
   {
     name: "Rotate PDF",
+    href: "#tools/rotate",
     icon: "rotate",
     description: "Get every page the right way up",
     detail:
@@ -31,19 +33,21 @@ const toolkit: {
   },
   {
     name: "Reorder pages",
-    href: "#reorder",
+    href: "#tools/reorder",
     icon: "reorder",
     description: "Put your pages in their place",
     detail: "Arrange the pages of a PDF before saving a new copy.",
   },
   {
     name: "Images to PDF",
+    href: "#tools/images-to-pdf",
     icon: "image",
     description: "Give your images one home",
     detail: "Combine JPG and PNG images into a PDF, with one image per page.",
   },
   {
     name: "PDF to images",
+    href: "#tools/pdf-to-images",
     icon: "file",
     description: "Take your pages out of the PDF",
     detail: "Save PDF pages as images for sharing or using in other projects.",

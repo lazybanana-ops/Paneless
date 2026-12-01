@@ -1,0 +1,73 @@
+@reference "../index.css";
+
+@layer components {
+  .editor-page {
+    @apply max-w-4xl py-10 sm:py-16;
+  }
+
+  .editor-back {
+    @apply inline-block;
+  }
+
+  .editor-heading {
+    @apply my-10 flex items-start gap-4 sm:my-12;
+  }
+
+  .editor-heading > .tool-icon {
+    @apply mt-1 size-14;
+  }
+
+  .editor-heading h1 {
+    @apply text-4xl leading-tight tracking-tight sm:text-6xl;
+  }
+
+  .editor-heading > div > p:last-child {
+    @apply mt-4 max-w-xl text-base text-muted;
+  }
+
+  .editor-workspace {
+    @apply overflow-hidden rounded-panel border border-line bg-surface;
+  }
+
+  .editor-dropzone {
+    @apply bg-canvas px-5 py-12 text-center sm:px-10 sm:py-16;
+  }
+
+  .editor-dropzone > .tool-icon {
+    @apply mx-auto mb-5 size-14;
+  }
+
+  .editor-dropzone h2 {
+    @apply text-2xl font-bold sm:text-3xl;
+  }
+
+  .editor-dropzone p {
+    @apply mb-6 mt-3 text-muted;
+  }
+
+  .editor-coming-soon {
+    @apply border-t border-line p-5 text-center sm:p-8;
+  }
+
+  .editor-coming-soon strong {
+    @apply text-base font-semibold;
+  }
+
+  .editor-coming-soon p {
+    @apply mx-auto mt-2 max-w-xl text-sm text-muted;
+  }
+
+  .editor-privacy {
+    @apply mt-6 text-center text-sm font-medium text-ink;
+  }
+
+  @media (max-width: 520px) {
+    .editor-heading {
+      @apply gap-3;
+    }
+
+    .editor-heading > .tool-icon {
+      @apply size-11;
+    }
+  }
+}

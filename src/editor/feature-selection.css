@@ -1,0 +1,98 @@
+@reference "../index.css";
+
+@layer components {
+  .tools-picker {
+    @apply py-10 sm:py-16;
+  }
+
+  .tools-picker-heading {
+    @apply mx-auto max-w-3xl text-center;
+  }
+
+  .tools-picker-heading h1 {
+    @apply mt-8 text-4xl leading-tight tracking-tight sm:text-6xl;
+  }
+
+  .tools-picker-heading p {
+    @apply mx-auto mt-5 max-w-2xl text-base text-muted sm:text-lg;
+  }
+
+  .tools-picker-section-heading {
+    @apply mt-16 flex items-baseline justify-between gap-4 border-b border-line pb-4;
+  }
+
+  .tools-picker-section-heading h2 {
+    @apply text-xl font-bold sm:text-2xl;
+  }
+
+  .tools-picker-section-heading span {
+    @apply text-right text-xs text-muted sm:text-sm;
+  }
+
+  .feature-list {
+    @apply mt-4 grid gap-3 sm:grid-cols-2;
+  }
+
+  .feature-row {
+    @apply flex min-h-[104px] items-center gap-4 rounded-panel border border-line bg-surface p-4 transition-colors;
+  }
+
+  .feature-row:hover,
+  .feature-row:focus-visible {
+    @apply border-brand bg-canvas;
+  }
+
+  .feature-row:not(.is-ready) {
+    @apply opacity-75;
+  }
+
+  .feature-row-copy {
+    @apply flex min-w-0 flex-1 flex-col gap-1;
+  }
+
+  .feature-row-copy strong {
+    @apply text-base font-bold;
+  }
+
+  .feature-row-copy > span {
+    @apply text-sm text-muted;
+  }
+
+  .feature-row-status {
+    @apply flex shrink-0 items-center gap-2 text-xs font-semibold text-brand-hover;
+  }
+
+  .feature-row:not(.is-ready) .feature-row-status {
+    @apply text-muted;
+  }
+
+  .feature-row-status span {
+    @apply text-base;
+  }
+
+  .tools-picker-note {
+    @apply mt-10 flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-line pt-5 text-sm;
+  }
+
+  .tools-picker-note span {
+    @apply text-muted;
+  }
+
+  @media (max-width: 520px) {
+    .tools-picker-section-heading {
+      @apply items-start flex-col gap-1;
+    }
+
+    .tools-picker-section-heading span {
+      @apply text-left;
+    }
+
+    .feature-row {
+      @apply items-start;
+    }
+
+    .feature-row-status {
+      @apply mt-1;
+    }
+  }
+}

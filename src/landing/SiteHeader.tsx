@@ -1,4 +1,5 @@
 import { Brand } from "../components/Brand";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { useState } from "react";
 import { Icon } from "./Icon";
 
@@ -26,6 +27,7 @@ export function SiteHeader() {
             </a>
           ))}
         </nav>
+        <ThemeToggle />
         <a className="button button-dark header-cta" href="#tools">
           Explore tools
         </a>

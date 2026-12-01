@@ -14,6 +14,14 @@
   --color-coral-ink: #be2b35;
   --color-coral-soft: #fff0ee;
   --color-surface: #ffffff;
+  --color-danger-soft: #fef2f2;
+  --color-danger-ink: #991b1b;
+  --color-page: #ffffff;
+  --color-page-ink: #172f4c;
+  --color-page-muted: #50677e;
+  --color-page-line: #d5e5f1;
+  --color-page-soft: #edf6fc;
+  --color-page-coral-soft: #fff0ee;
   --radius-control: 0.75rem;
   --radius-panel: 1rem;
 }
@@ -35,6 +43,23 @@
     --container-gutter: clamp(20px, 6vw, 96px);
   }
 
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-brand: #76baff;
+    --color-brand-hover: #a7d2ff;
+    --color-ink: #edf6ff;
+    --color-muted: #a9bfd3;
+    --color-line: #2b465f;
+    --color-canvas: #0b1724;
+    --color-soft: #18334d;
+    --color-coral: #ff7479;
+    --color-coral-ink: #ffafb2;
+    --color-coral-soft: #3b2229;
+    --color-surface: #102235;
+    --color-danger-soft: #3c2028;
+    --color-danger-ink: #ffb8bf;
+  }
+
   html {
     @apply scroll-smooth scroll-pt-8;
   }
@@ -42,6 +67,9 @@
   body {
     @apply m-0 min-w-80 bg-canvas font-sans text-ink;
     scrollbar-color: var(--color-line) var(--color-canvas);
+    transition:
+      background-color 200ms var(--ease),
+      color 200ms var(--ease);
   }
 
   h1,

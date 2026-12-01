@@ -1,0 +1,132 @@
+@reference "./index.css";
+
+@layer components {
+  .app-shell {
+    @apply mx-auto min-h-screen max-w-[1480px] bg-surface text-ink;
+  }
+
+  .page-container {
+    width: min(1160px, calc(100% - 2 * var(--container-gutter)));
+    @apply mx-auto;
+  }
+
+  .button {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full
+      px-6 py-3 text-sm font-semibold transition-colors;
+  }
+
+  .button-primary,
+  .button-dark {
+    @apply bg-brand text-white hover:bg-brand-hover;
+  }
+
+  .button-secondary {
+    @apply bg-soft text-brand hover:bg-line;
+  }
+
+  .text-link {
+    @apply text-sm font-medium text-brand underline decoration-line
+      underline-offset-4 transition-colors hover:text-brand-hover;
+  }
+}
+
+@layer components {
+  .app-shell main {
+    animation: page-enter 360ms var(--ease) both;
+  }
+
+  .button,
+  .nav a,
+  .menu-toggle,
+  .tool summary,
+  .faq-list summary,
+  .merge-file-actions button {
+    transition:
+      background-color 200ms var(--ease),
+      color 200ms var(--ease),
+      box-shadow 200ms var(--ease),
+      transform 200ms var(--ease);
+  }
+
+  .button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .expand-mark::after {
+    transition: transform 200ms var(--ease);
+  }
+
+  .tool-detail,
+  .faq-list details[open] > p,
+  .merge-result {
+    animation: dropdown-enter 320ms var(--ease) 55ms both;
+    transform-origin: top;
+  }
+
+  .tool-detail,
+  .faq-list details[open] > p {
+    will-change: opacity, transform;
+  }
+
+  @media (max-width: 760px) {
+    .nav,
+    .nav.is-open {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      transform-origin: top;
+      transition:
+        opacity 200ms var(--ease),
+        transform 200ms var(--ease),
+        visibility 200ms;
+    }
+
+    .nav {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-8px);
+    }
+
+    .nav.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dropdown-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}

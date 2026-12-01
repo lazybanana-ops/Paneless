@@ -1,0 +1,104 @@
+@import "@fontsource-variable/dm-sans";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans Variable", sans-serif;
+  --color-brand: #0755e9;
+  --color-brand-hover: #0643ba;
+  --color-ink: #193454;
+  --color-muted: #526781;
+  --color-line: #dce6f4;
+  --color-canvas: #f0f5ff;
+  --color-soft: #e5efff;
+  --color-surface: #ffffff;
+}
+
+@layer base {
+  :root {
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    color-scheme: light;
+    --paper: var(--color-surface);
+    --surface: var(--color-surface);
+    --ink: var(--color-ink);
+    --secondary: var(--color-muted);
+    --line: var(--color-line);
+    --accent: var(--color-brand);
+    --accent-dark: var(--color-brand-hover);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --container-gutter: clamp(20px, 6vw, 96px);
+  }
+
+  html {
+    @apply scroll-smooth scroll-pt-8;
+  }
+
+  body {
+    @apply m-0 min-w-80 bg-canvas font-sans text-ink;
+    scrollbar-color: var(--color-line) var(--color-canvas);
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply m-0 font-sans font-bold text-balance;
+  }
+
+  p {
+    @apply m-0 leading-relaxed;
+  }
+
+  button,
+  a,
+  summary {
+    @apply outline-offset-4;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  button,
+  summary {
+    @apply cursor-pointer;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed opacity-45;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-brand;
+  }
+
+  summary {
+    @apply list-none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  svg {
+    @apply shrink-0;
+  }
+
+  section[id] {
+    @apply scroll-mt-8;
+  }
+
+  ::selection {
+    @apply bg-soft text-ink;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

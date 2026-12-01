@@ -1,0 +1,422 @@
+@reference "../index.css";
+
+@layer components {
+  .site-header {
+    @apply border-b border-line;
+  }
+  .header-inner {
+    @apply flex items-center justify-between gap-8;
+    min-height: 80px;
+  }
+  .nav {
+    @apply flex items-center gap-9 text-muted;
+    font-size: 15px;
+  }
+  .nav a:hover,
+  .text-link:hover,
+  .site-footer > a:last-child:hover {
+    @apply text-brand;
+  }
+  .menu-toggle {
+    @apply hidden;
+  }
+  .skip-link {
+    @apply absolute p-4 bg-surface;
+    top: -80px;
+    left: 24px;
+    z-index: 5;
+  }
+  .skip-link:focus {
+    top: 8px;
+  }
+  .hero {
+    @apply grid items-center;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: clamp(32px, 6vw, 88px);
+    padding-block: clamp(48px, 7vw, 104px);
+  }
+
+  .hero-visual {
+    @apply min-w-0 grid items-center bg-brand;
+    padding: clamp(20px, 3vw, 44px);
+    border-radius: 12px 12px 76px 12px;
+  }
+
+  .landing-page .hero-visual :focus-visible {
+    outline-color: var(--color-ink);
+  }
+  .hero-copy h1 {
+    font-size: clamp(42px, 5.25vw, 76px);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+  }
+  .hero-copy h1 span {
+    @apply text-brand;
+  }
+  .hero-copy > p:not(.hero-note) {
+    @apply mt-7 text-muted;
+    max-width: 480px;
+    font-size: 18px;
+    line-height: 1.65;
+  }
+  .hero-actions {
+    @apply flex items-center flex-wrap mt-8;
+    gap: 16px 24px;
+  }
+  .hero-note {
+    @apply flex items-center gap-2 text-muted mt-6;
+    font-size: 13px;
+  }
+  .hero-note .icon {
+    width: 16px;
+    height: 16px;
+  }
+  .principles {
+    @apply flex items-center justify-between gap-8 border-b border-line;
+    padding-block: 24px 32px;
+  }
+  .principles p {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .principles p span {
+    @apply text-muted;
+  }
+  .principles > span {
+    @apply flex items-center gap-3;
+    font-size: 15px;
+  }
+  .principles .icon {
+    @apply text-brand;
+  }
+  .section {
+    padding-block: clamp(56px, 7vw, 100px);
+  }
+  .section-heading {
+    @apply grid justify-items-center gap-4 mb-9 text-center;
+  }
+  .section h2,
+  .privacy-copy h2 {
+    font-size: clamp(30px, 4vw, 50px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+  .section-heading > div {
+    padding-bottom: 4px;
+  }
+  .section-heading p {
+    @apply text-muted;
+    font-size: 16px;
+  }
+  .development-note {
+    @apply block mt-3 text-brand-hover;
+    font-size: 12px;
+  }
+  .tool-grid {
+    @apply grid gap-4;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .tool {
+    @apply bg-canvas;
+    border-radius: 12px;
+  }
+
+  .tool summary {
+    @apply flex gap-3 items-center p-5;
+    min-height: 104px;
+    border-radius: 12px;
+  }
+  .tool summary > .icon {
+    @apply text-brand;
+    height: 24px;
+    width: 24px;
+  }
+  .tool summary h3 {
+    @apply font-bold mb-1;
+    font-size: 18px;
+  }
+  .tool summary p {
+    @apply text-muted;
+    font-size: 14px;
+  }
+  .expand-mark {
+    @apply relative ml-auto shrink-0;
+    width: 16px;
+    height: 16px;
+  }
+  .expand-mark::before,
+  .expand-mark::after {
+    @apply absolute;
+    content: "";
+    background: var(--color-muted);
+    left: 2px;
+    top: 7px;
+    width: 12px;
+    height: 1px;
+  }
+  .expand-mark::after {
+    transform: rotate(90deg);
+  }
+  details[open] > summary .expand-mark::after {
+    transform: rotate(0);
+  }
+  summary:hover h3,
+  summary:hover {
+    @apply text-brand-hover;
+  }
+  .tool-detail {
+    padding: 0 20px 20px;
+  }
+  .tool-detail p {
+    @apply text-muted;
+    font-size: 14px;
+  }
+  .tool-detail .button {
+    @apply mt-3;
+  }
+
+  .tool-detail > span {
+    @apply block text-brand-hover mt-3;
+    font-size: 12px;
+  }
+  .privacy-section {
+    @apply bg-canvas;
+    padding-block: 80px 56px;
+  }
+  .privacy-inner {
+    @apply grid gap-24 items-center;
+    grid-template-columns: 1fr 1fr;
+  }
+  .privacy-copy > p {
+    @apply text-muted;
+    margin-block: 24px;
+    max-width: 460px;
+    font-size: 16px;
+  }
+  .privacy-flow {
+    @apply grid items-center gap-4 text-center;
+    grid-template-columns: 1fr 1.4fr 1fr;
+  }
+  .flow-device {
+    @apply grid justify-items-center gap-4 text-muted;
+    font-size: 12px;
+  }
+  .flow-device .icon {
+    width: 28px;
+    height: 28px;
+  }
+  .local-processing {
+    @apply grid justify-items-center gap-3;
+    border: 1px dashed var(--color-brand);
+    border-radius: 12px;
+    padding: 28px 12px;
+  }
+  .local-processing > .icon {
+    @apply text-brand;
+    width: 28px;
+    height: 28px;
+  }
+  .local-processing strong {
+    @apply font-medium;
+    font-size: 16px;
+  }
+  .local-processing span {
+    @apply text-muted;
+    font-size: 11px;
+  }
+  .privacy-flow > p {
+    @apply mt-3 text-muted;
+    grid-column: 1/-1;
+    font-size: 12px;
+  }
+  .proof-row {
+    @apply mt-14 grid gap-12;
+    padding-top: 32px;
+    border-top: 1px solid var(--color-line);
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .proof-row h3 {
+    @apply font-medium mb-3;
+    font-size: 16px;
+  }
+  .proof-row p {
+    @apply text-muted;
+    font-size: 14px;
+  }
+  .about-section {
+    @apply grid gap-24 border-b border-line;
+    grid-template-columns: 1fr 1fr;
+  }
+  .about-section p {
+    @apply text-muted mb-5;
+    font-size: 16px;
+  }
+  .about-section .text-link {
+    @apply inline-block mt-1;
+  }
+  .faq-section {
+    @apply grid gap-8 text-center;
+    max-width: 780px;
+  }
+  .faq-list {
+    @apply text-left;
+  }
+
+  .faq-list details {
+    @apply border-b border-line;
+  }
+  .faq-list details:first-child {
+    @apply border-t border-line;
+  }
+  .faq-list summary {
+    @apply flex items-center gap-6;
+    padding: 24px 0;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .faq-list p {
+    @apply text-muted;
+    font-size: 14px;
+    padding: 0 32px 24px 0;
+  }
+  .site-footer {
+    @apply border-t border-line flex items-center gap-8;
+    padding-block: 32px;
+  }
+  .site-footer .site-footer p {
+    @apply text-muted;
+    font-size: 13px;
+  }
+  .site-footer > a:last-child {
+    @apply ml-auto text-muted;
+    font-size: 13px;
+  }
+
+  @media (max-width: 1050px) {
+    .tool-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 900px) {
+    .header-inner {
+      @apply gap-5;
+    }
+
+    .nav {
+      @apply gap-5;
+    }
+
+    .header-cta {
+      @apply hidden;
+    }
+
+    .hero,
+    .privacy-inner {
+      @apply gap-8;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero-visual {
+      width: min(100%, 650px);
+    }
+
+    .privacy-flow {
+      width: min(100%, 500px);
+    }
+
+    .principles {
+      @apply flex-wrap;
+      gap: 16px 24px;
+    }
+
+    .proof-row,
+    .about-section {
+      @apply gap-6;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .header-inner {
+      @apply relative;
+      min-height: 72px;
+    }
+
+    .menu-toggle {
+      @apply grid place-items-center bg-transparent;
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+    }
+    .menu-toggle:hover {
+      @apply bg-canvas;
+    }
+    .nav {
+      @apply hidden absolute border-b border-line;
+      top: 100%;
+      left: calc(-1 * var(--container-gutter));
+      right: calc(-1 * var(--container-gutter));
+      background: var(--paper);
+      padding: 16px 20px 24px;
+      z-index: 4;
+      font-size: 16px;
+    }
+    .nav.is-open {
+      @apply flex flex-col items-stretch;
+      gap: 0;
+    }
+    .nav a {
+      @apply p-3;
+    }
+
+    .hero-copy h1 {
+      font-size: clamp(38px, 10vw, 58px);
+    }
+
+    .hero-visual {
+      padding: 14px;
+      border-bottom-right-radius: 40px;
+    }
+
+    .principles {
+      @apply grid;
+      padding-top: 8px;
+    }
+
+    .tool-grid,
+    .proof-row,
+    .about-section {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tool summary {
+      min-height: 84px;
+    }
+
+    .privacy-section {
+      padding-block: 56px 40px;
+    }
+
+    .privacy-flow {
+      @apply gap-2;
+    }
+
+    .flow-device {
+      font-size: 11px;
+    }
+
+    .local-processing {
+      padding-inline: 8px;
+    }
+
+    .proof-row {
+      @apply mt-8;
+    }
+
+    .site-footer {
+      @apply gap-4 flex-wrap;
+    }
+  }
+}

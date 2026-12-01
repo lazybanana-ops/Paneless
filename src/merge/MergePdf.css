@@ -1,0 +1,114 @@
+@reference "../index.css";
+
+@layer components {
+  .merge-page {
+    @apply max-w-4xl py-10 sm:py-16;
+  }
+
+  .merge-heading {
+    @apply my-10 text-center sm:my-12;
+  }
+
+  .merge-heading h1 {
+    @apply text-4xl leading-tight tracking-tight sm:text-6xl;
+  }
+
+  .merge-heading p {
+    @apply mx-auto mt-5 max-w-xl text-base text-muted;
+  }
+
+  .merge-workspace {
+    @apply overflow-hidden rounded-2xl border border-line bg-surface;
+  }
+
+  .merge-dropzone {
+    @apply bg-canvas px-5 py-12 text-center sm:px-10 sm:py-16;
+  }
+
+  .merge-dropzone h2 {
+    @apply text-2xl font-bold sm:text-3xl;
+  }
+
+  .merge-dropzone p {
+    @apply mb-6 mt-3 text-muted;
+  }
+
+  .merge-files {
+    @apply p-5 sm:p-8;
+  }
+
+  .merge-list-heading {
+    @apply flex items-center justify-between gap-4;
+  }
+
+  .merge-list-heading h2 {
+    @apply text-base font-semibold sm:text-lg;
+  }
+
+  .merge-files ol {
+    @apply my-6 list-none p-0;
+  }
+
+  .merge-files li {
+    @apply flex flex-wrap items-center gap-4 border-t border-line py-5 sm:flex-nowrap;
+  }
+
+  .merge-position {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-lg bg-soft text-sm font-semibold text-brand tabular-nums;
+  }
+
+  .merge-file-name {
+    @apply min-w-0 flex-1;
+  }
+
+  .merge-file-name strong {
+    @apply block text-base font-semibold;
+    overflow-wrap: anywhere;
+  }
+
+  .merge-file-name span {
+    @apply mt-1 block text-xs text-muted tabular-nums;
+  }
+
+  .merge-file-actions {
+    @apply flex w-full gap-2 sm:w-auto;
+  }
+
+  .merge-file-actions button,
+  .merge-list-heading button {
+    @apply min-h-11 rounded-lg bg-canvas px-3 py-2 text-sm font-medium
+      text-brand transition-colors hover:bg-soft;
+  }
+
+  .merge-actions {
+    @apply flex flex-wrap items-center gap-4;
+  }
+
+  .merge-actions p,
+  .merge-status {
+    @apply text-sm text-muted;
+  }
+
+  .merge-status,
+  .merge-error,
+  .merge-result {
+    @apply m-5 sm:m-8;
+  }
+
+  .merge-error {
+    @apply rounded-xl bg-red-50 p-4 text-red-800;
+    overflow-wrap: anywhere;
+  }
+
+  .merge-result {
+    @apply flex flex-wrap items-center justify-between gap-4 rounded-xl bg-soft p-6;
+  }
+
+  .merge-privacy {
+    @apply mt-6 text-center text-sm font-medium text-ink;
+  }
+
+  .merge-limits {
+    @apply mx-auto mt-4 max-w-2xl text-center text-xs leading-relaxed text-muted;
+  }
+}

@@ -1,4 +1,4 @@
-import { Icon } from "./Icon";
+import { ToolIcon } from "../components/ToolIcon";
 import type { IconName } from "./Icon";
 import { ExpandMark } from "./ExpandMark";
 
@@ -31,6 +31,7 @@ const toolkit: {
   },
   {
     name: "Reorder pages",
+    href: "#reorder",
     icon: "reorder",
     description: "Put your pages in their place",
     detail: "Arrange the pages of a PDF before saving a new copy.",
@@ -68,7 +69,7 @@ export function Toolkit() {
             <br />A focused toolkit for the PDFs in your day.
           </p>
           <span className="development-note">
-            Merge is ready · more tools in development
+            Merge and reorder are ready · more tools in development
           </span>
         </div>
       </div>
@@ -76,7 +77,7 @@ export function Toolkit() {
         {toolkit.map((tool) => (
           <details className="tool" key={tool.name}>
             <summary>
-              <Icon name={tool.icon} />
+              <ToolIcon name={tool.icon} />
               <div>
                 <h3>{tool.name}</h3>
                 <p>{tool.description}</p>
@@ -87,7 +88,7 @@ export function Toolkit() {
               <p>{tool.detail}</p>
               {tool.href ? (
                 <a className="button button-primary" href={tool.href}>
-                  Open merge tool
+                  Open {tool.name.toLowerCase()} tool
                 </a>
               ) : (
                 <span>Coming in the first release</span>

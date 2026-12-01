@@ -1,4 +1,4 @@
-import { Brand } from "../components/Brand";
+import { SiteFooter } from "../components/SiteFooter";
 import { Faq } from "./Faq";
 import { Hero } from "./Hero";
 import { Principles } from "./Principles";
@@ -23,11 +23,7 @@ export function LandingPage() {
         <Project />
         <Faq />
       </main>
-      <footer className="page-container site-footer">
-        <Brand />
-        <p>A little freedom for your files.</p>
-        <a href="#privacy">Private by design</a>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

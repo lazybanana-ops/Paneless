@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "../landing/SiteHeader";
-import { Icon } from "../landing/Icon";
+import { ToolIcon } from "../components/ToolIcon";
+import { SiteFooter } from "../components/SiteFooter";
 import "./MergePdf.css";
 
 type SelectedFile = { id: string; file: File };
@@ -131,9 +132,7 @@ export default function MergePdf() {
               addFiles(event.dataTransfer.files);
             }}
           >
-            <span className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-soft text-brand">
-              <Icon name="merge" />
-            </span>
+            <ToolIcon name="merge" />
             <h2>Start with your PDFs</h2>
             <p>Drop files here, or choose them from your device.</p>
             <input
@@ -267,6 +266,7 @@ export default function MergePdf() {
           supported. File capacity depends on your device’s available memory.
         </p>
       </main>
+      <SiteFooter />
     </div>
   );
 }

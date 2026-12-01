@@ -7,7 +7,7 @@
   .document-demo {
     @apply bg-surface overflow-hidden;
     border-radius: 16px;
-    box-shadow: 0 12px 48px #25203312;
+    box-shadow: 0 12px 48px #173f651a;
   }
   .window-bar {
     @apply border-b border-line flex items-center gap-5 text-muted bg-canvas;
@@ -40,7 +40,7 @@
     @apply flex items-center justify-between gap-3;
   }
   .demo-heading h2 {
-    @apply font-sans font-medium;
+    @apply font-sans font-semibold;
     font-size: 18px;
   }
   .demo-heading p {
@@ -87,7 +87,7 @@
     padding: 12px 10px;
     transform: rotate(var(--rotation));
     transition: transform 300ms var(--ease);
-    box-shadow: 0 2px 5px #2620330c;
+    box-shadow: 0 2px 5px #173f6514;
   }
   .paper-brand {
     @apply block text-muted;
@@ -100,10 +100,10 @@
     color: var(--color-ink);
   }
   .paper-1 {
-    @apply bg-soft;
+    @apply bg-coral-soft;
   }
   .paper-sun {
-    @apply bg-brand mt-4;
+    @apply bg-coral mt-4;
     width: 64px;
     height: 32px;
     border-radius: 64px 64px 0 0;
@@ -163,12 +163,12 @@
     @apply flex gap-2 items-center mt-5;
   }
   .demo-controls button {
-    @apply flex items-center justify-center bg-canvas;
+    @apply flex items-center justify-center bg-canvas font-medium;
     gap: 6px;
     padding: 10px;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     font-size: 12px;
-    min-height: 40px;
+    min-height: 44px;
     transition: background 160ms var(--ease);
   }
   .demo-controls button:hover {

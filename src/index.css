@@ -3,14 +3,19 @@
 
 @theme {
   --font-sans: "DM Sans Variable", sans-serif;
-  --color-brand: #0755e9;
-  --color-brand-hover: #0643ba;
-  --color-ink: #193454;
-  --color-muted: #526781;
-  --color-line: #dce6f4;
-  --color-canvas: #f0f5ff;
-  --color-soft: #e5efff;
+  --color-brand: #1678d1;
+  --color-brand-hover: #075ba8;
+  --color-ink: #172f4c;
+  --color-muted: #50677e;
+  --color-line: #d5e5f1;
+  --color-canvas: #f3f9fd;
+  --color-soft: #dfeffc;
+  --color-coral: #ed4c50;
+  --color-coral-ink: #be2b35;
+  --color-coral-soft: #fff0ee;
   --color-surface: #ffffff;
+  --radius-control: 0.75rem;
+  --radius-panel: 1rem;
 }
 
 @layer base {

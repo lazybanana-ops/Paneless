@@ -18,11 +18,14 @@
   }
 
   .merge-workspace {
-    @apply overflow-hidden rounded-2xl border border-line bg-surface;
+    @apply overflow-hidden rounded-panel border border-line bg-surface;
   }
 
   .merge-dropzone {
     @apply bg-canvas px-5 py-12 text-center sm:px-10 sm:py-16;
+  }
+  .merge-dropzone > .tool-icon {
+    @apply mx-auto mb-5 size-14;
   }
 
   .merge-dropzone h2 {
@@ -54,7 +57,7 @@
   }
 
   .merge-position {
-    @apply flex size-8 shrink-0 items-center justify-center rounded-lg bg-soft text-sm font-semibold text-brand tabular-nums;
+    @apply flex size-8 shrink-0 items-center justify-center rounded-lg bg-coral-soft text-sm font-semibold text-coral-ink tabular-nums;
   }
 
   .merge-file-name {
@@ -76,7 +79,7 @@
 
   .merge-file-actions button,
   .merge-list-heading button {
-    @apply min-h-11 rounded-lg bg-canvas px-3 py-2 text-sm font-medium
+    @apply min-h-11 rounded-control bg-canvas px-3 py-2 text-sm font-medium
       text-brand transition-colors hover:bg-soft;
   }
 

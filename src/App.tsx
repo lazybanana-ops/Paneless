@@ -3,6 +3,7 @@ import { LandingPage } from "./landing/LandingPage";
 import "./App.css";
 
 const MergePdf = lazy(() => import("./merge/MergeTool"));
+const ReorderPdf = lazy(() => import("./reorder/ReorderTool"));
 
 function App() {
   const [route, setRoute] = useState(window.location.hash);
@@ -11,12 +12,12 @@ function App() {
     window.addEventListener("hashchange", updateRoute);
     return () => window.removeEventListener("hashchange", updateRoute);
   }, []);
-  if (route === "#merge") {
+  if (route === "#merge" || route === "#reorder") {
     return (
       <Suspense
         fallback={<p className="page-container">Loading merge tool…</p>}
       >
-        <MergePdf />
+        {route === "#reorder" ? <ReorderPdf /> : <MergePdf />}
       </Suspense>
     );
   }

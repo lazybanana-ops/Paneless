@@ -13,8 +13,7 @@
     font-size: 15px;
   }
   .nav a:hover,
-  .text-link:hover,
-  .site-footer > a:last-child:hover {
+  .text-link:hover {
     @apply text-brand;
   }
   .menu-toggle {
@@ -31,27 +30,26 @@
   }
   .hero {
     @apply grid items-center;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    gap: clamp(32px, 6vw, 88px);
-    padding-block: clamp(48px, 7vw, 104px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: clamp(32px, 4vw, 64px);
+    padding-block: clamp(48px, 7vw, 96px);
   }
 
   .hero-visual {
-    @apply min-w-0 grid items-center bg-brand;
-    padding: clamp(20px, 3vw, 44px);
-    border-radius: 12px 12px 76px 12px;
+    @apply min-w-0 grid items-center bg-soft rounded-panel;
+    padding: clamp(16px, 2vw, 28px);
   }
 
-  .landing-page .hero-visual :focus-visible {
+  .hero-visual :focus-visible {
     outline-color: var(--color-ink);
   }
   .hero-copy h1 {
-    font-size: clamp(42px, 5.25vw, 76px);
-    line-height: 1.02;
+    font-size: clamp(42px, 4.7vw, 68px);
+    line-height: 1.08;
     letter-spacing: -0.025em;
   }
   .hero-copy h1 span {
-    @apply text-brand;
+    @apply text-coral-ink;
   }
   .hero-copy > p:not(.hero-note) {
     @apply mt-7 text-muted;
@@ -68,6 +66,7 @@
     font-size: 13px;
   }
   .hero-note .icon {
+    color: var(--color-coral);
     width: 16px;
     height: 16px;
   }
@@ -90,15 +89,15 @@
     @apply text-brand;
   }
   .section {
-    padding-block: clamp(56px, 7vw, 100px);
+    padding-block: clamp(56px, 7vw, 96px);
   }
   .section-heading {
     @apply grid justify-items-center gap-4 mb-9 text-center;
   }
   .section h2,
   .privacy-copy h2 {
-    font-size: clamp(30px, 4vw, 50px);
-    line-height: 1.08;
+    font-size: clamp(30px, 3.5vw, 44px);
+    line-height: 1.15;
     letter-spacing: -0.02em;
   }
   .section-heading > div {
@@ -119,8 +118,14 @@
   }
 
   .tool {
-    @apply bg-canvas;
-    border-radius: 12px;
+    @apply bg-surface border border-line rounded-panel;
+    transition:
+      border-color 200ms var(--ease),
+      background-color 200ms var(--ease);
+  }
+  .tool:hover,
+  .tool[open] {
+    @apply bg-canvas border-brand;
   }
 
   .tool summary {
@@ -128,14 +133,9 @@
     min-height: 104px;
     border-radius: 12px;
   }
-  .tool summary > .icon {
-    @apply text-brand;
-    height: 24px;
-    width: 24px;
-  }
   .tool summary h3 {
     @apply font-bold mb-1;
-    font-size: 18px;
+    font-size: 16px;
   }
   .tool summary p {
     @apply text-muted;
@@ -183,7 +183,7 @@
   }
   .privacy-section {
     @apply bg-canvas;
-    padding-block: 80px 56px;
+    padding-block: clamp(56px, 7vw, 96px);
   }
   .privacy-inner {
     @apply grid gap-24 items-center;
@@ -208,9 +208,7 @@
     height: 28px;
   }
   .local-processing {
-    @apply grid justify-items-center gap-3;
-    border: 1px dashed var(--color-brand);
-    border-radius: 12px;
+    @apply grid justify-items-center gap-3 bg-surface border border-line rounded-panel;
     padding: 28px 12px;
   }
   .local-processing > .icon {
@@ -238,7 +236,7 @@
     grid-template-columns: repeat(3, 1fr);
   }
   .proof-row h3 {
-    @apply font-medium mb-3;
+    @apply font-semibold mb-3;
     font-size: 16px;
   }
   .proof-row p {
@@ -271,7 +269,7 @@
     @apply border-t border-line;
   }
   .faq-list summary {
-    @apply flex items-center gap-6;
+    @apply flex items-center gap-6 font-medium;
     padding: 24px 0;
     font-size: 16px;
     line-height: 1.5;
@@ -280,18 +278,6 @@
     @apply text-muted;
     font-size: 14px;
     padding: 0 32px 24px 0;
-  }
-  .site-footer {
-    @apply border-t border-line flex items-center gap-8;
-    padding-block: 32px;
-  }
-  .site-footer .site-footer p {
-    @apply text-muted;
-    font-size: 13px;
-  }
-  .site-footer > a:last-child {
-    @apply ml-auto text-muted;
-    font-size: 13px;
   }
 
   @media (max-width: 1050px) {
@@ -377,7 +363,6 @@
 
     .hero-visual {
       padding: 14px;
-      border-bottom-right-radius: 40px;
     }
 
     .principles {
@@ -413,10 +398,6 @@
 
     .proof-row {
       @apply mt-8;
-    }
-
-    .site-footer {
-      @apply gap-4 flex-wrap;
     }
   }
 }

@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Local agent and generated analysis files
+.codex/
+.impeccable/
+graphify-out/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1,106 +1,57 @@
-import { ToolIcon } from "../components/ToolIcon";
-import type { IconName } from "./Icon";
-import { ExpandMark } from "./ExpandMark";
-
-const toolkit: {
-  name: string;
-  href?: string;
-  icon: IconName;
-  description: string;
-  detail: string;
-}[] = [
-  {
-    name: "Merge PDFs",
-    href: "#tools/merge",
-    icon: "merge",
-    description: "Bring separate files together",
-    detail: "Combine multiple PDFs into one document, in the order you choose.",
-  },
-  {
-    name: "Split PDF",
-    href: "#tools/split",
-    icon: "split",
-    description: "Keep only the pages you need",
-    detail: "Extract a page range or separate a document into individual PDFs.",
-  },
-  {
-    name: "Rotate PDF",
-    href: "#tools/rotate",
-    icon: "rotate",
-    description: "Get every page the right way up",
-    detail:
-      "Turn individual pages or rotate the whole document in 90-degree steps.",
-  },
-  {
-    name: "Reorder pages",
-    href: "#tools/reorder",
-    icon: "reorder",
-    description: "Put your pages in their place",
-    detail: "Arrange the pages of a PDF before saving a new copy.",
-  },
-  {
-    name: "Images to PDF",
-    href: "#tools/images-to-pdf",
-    icon: "image",
-    description: "Give your images one home",
-    detail: "Combine JPG and PNG images into a PDF, with one image per page.",
-  },
-  {
-    name: "PDF to images",
-    href: "#tools/pdf-to-images",
-    icon: "file",
-    description: "Take your pages out of the PDF",
-    detail: "Save PDF pages as images for sharing or using in other projects.",
-  },
-];
+import { Card } from "../components/MaterialControls";
+import { workspaceGroups, groupTools } from "../editor/workspaceCatalog";
+import { Icon } from "./Icon";
 
 export function Toolkit() {
   return (
     <section
-      className="tools-section section page-container"
-      id="tools"
+      className="landing-toolkit section page-container"
+      id="features"
       aria-labelledby="tools-title"
     >
-      <div className="section-heading">
-        <h2 id="tools-title">
-          Small tools.
-          <br />
-          Everyday possibilities.
-        </h2>
+      <div className="landing-section-heading">
         <div>
-          <p>
-            The essentials, thoughtfully done.
-            <br />A focused toolkit for the PDFs in your day.
-          </p>
-          <span className="development-note">
-            Merge and reorder are ready · more tools in development
-          </span>
+          <p className="landing-kicker">A focused toolkit</p>
+          <h2 id="tools-title">
+            Related tools.
+            <br />
+            One place to work.
+          </h2>
         </div>
+        <p>
+          Choose a workspace for the job. Add the actions you need and leave the
+          rest out of the way.
+        </p>
       </div>
-      <div className="tool-grid">
-        {toolkit.map((tool) => (
-          <details className="tool" key={tool.name}>
-            <summary>
-              <ToolIcon name={tool.icon} />
-              <div>
-                <h3>{tool.name}</h3>
-                <p>{tool.description}</p>
-              </div>
-              <ExpandMark />
-            </summary>
-            <div className="tool-detail">
-              <p>{tool.detail}</p>
-              {tool.href ? (
-                <a className="button button-primary" href={tool.href}>
-                  Open {tool.name.toLowerCase()} tool
-                </a>
-              ) : (
-                <span>Coming in the first release</span>
-              )}
+      <div className="landing-tool-grid">
+        {workspaceGroups.map((group, index) => (
+          <Card
+            shadow={false}
+            className={`landing-tool-card${index === 0 ? " landing-tool-featured" : ""}`}
+            key={group.id}
+          >
+            <div className="landing-card-top">
+              <Icon name={group.icon} />
+              <span>{String(index + 1).padStart(2, "0")}</span>
             </div>
-          </details>
+            <h3>{group.name}</h3>
+            <p>{group.description}</p>
+            <ul>
+              {groupTools(group).map((tool) => (
+                <li key={tool.id}>{tool.name}</li>
+              ))}
+            </ul>
+            <a className="landing-text-link" href={`#tools?group=${group.id}`}>
+              Explore {group.name.toLowerCase()}{" "}
+              <span aria-hidden="true">→</span>
+            </a>
+          </Card>
         ))}
       </div>
+      <p className="landing-section-note">
+        The new workspaces use sample documents while the design is being
+        developed
+      </p>
     </section>
   );
 }

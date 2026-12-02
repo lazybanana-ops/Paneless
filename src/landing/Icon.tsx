@@ -13,9 +13,30 @@ export type IconName =
   | "moon"
   | "sun"
   | "menu"
-  | "close";
+  | "close"
+  | "browser"
+  | "desktop"
+  | "mobile";
 export function Icon({ name }: { name: IconName }) {
   const paths: Record<IconName, ReactNode> = {
+    browser: (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M3 9h18M7 6.5h.01M10 6.5h.01" />
+      </>
+    ),
+    desktop: (
+      <>
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <path d="M8 21h8M12 17v4" />
+      </>
+    ),
+    mobile: (
+      <>
+        <rect x="6" y="2" width="12" height="20" rx="2" />
+        <path d="M10 5h4M11 19h2" />
+      </>
+    ),
     file: (
       <>
         <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" />

@@ -2,32 +2,53 @@ import { ExpandMark } from "./ExpandMark";
 
 export function Faq() {
   return (
-    <section className="faq-section section page-container" id="faq">
-      <h2>A few good questions</h2>
+    <section
+      className="landing-faq section page-container"
+      id="faq"
+      aria-labelledby="faq-title"
+    >
+      <div>
+        <p className="landing-kicker">A few useful details</p>
+        <h2 id="faq-title">Before you begin</h2>
+        <p>
+          What you can use today,
+          <br />
+          and what comes next.
+        </p>
+      </div>
       <div className="faq-list">
         {[
           [
-            "Can I use the PDF tools yet?",
-            "Merge PDFs is ready: open it from the tools section to combine and download your files locally. The other tools are in development. The hero preview uses sample pages only.",
+            "What can I use today?",
+            <>
+              The new grouped workspace is an interactive design preview with
+              sample pages. For your own files, the existing{" "}
+              <a href="#tools/merge">merge</a> and{" "}
+              <a href="#tools/reorder">reorder</a> tools are available now.
+            </>,
           ],
           [
-            "Will my files be uploaded?",
-            "No. The merge tool reads and processes files in your browser, then lets you save the result to your device. Your files are never uploaded.",
+            "Are desktop and mobile apps available?",
+            "Not yet. Both are planned. Supported platforms, download links, and release dates will be shared when they are ready.",
           ],
           [
-            "Will Paneless really be free?",
-            "Yes. The project is being built as a free, open-source toolkit, without accounts or paid feature tiers.",
+            "Are my documents uploaded?",
+            "The current merge and reorder tools process your documents locally in your browser. The workspace preview uses sample pages and does not read or upload your files.",
           ],
           [
-            "What about large or sensitive files?",
-            "Local processing avoids uploading documents, but file size and speed still depend on your browser and available memory. Practical limits will be tested and documented as each tool is released.",
+            "Why do I choose my tools first?",
+            "Related actions share one workspace. Choosing the actions you need keeps your controls focused, and you can change that selection while you work.",
           ],
           [
-            "Can I self-host it or read the source?",
-            "Self-hosting and public source are core goals. The landing page already builds as static files. A public repository link and complete deployment instructions will be added when the repository is published.",
+            "Do I need an account?",
+            "No account is needed to try the browser preview or use the current merge and reorder tools.",
           ],
-        ].map(([question, answer]) => (
-          <details key={question}>
+          [
+            "Can I use large PDFs?",
+            "File size and speed depend on your device and available browser memory. Start with a smaller document if your browser struggles with a large file.",
+          ],
+        ].map(([question, answer], index) => (
+          <details key={index}>
             <summary>
               {question}
               <ExpandMark />

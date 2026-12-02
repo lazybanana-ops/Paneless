@@ -5,32 +5,34 @@ export function Hero() {
   return (
     <section className="hero page-container" aria-labelledby="hero-title">
       <div className="hero-copy">
+        <p className="landing-kicker">A little freedom for your files</p>
         <h1 id="hero-title">
           Your PDFs.
           <br />
-          Your browser.
-          <br />
-          <span>Your business.</span>
+          Your workspace.
         </h1>
-        <p>
-          Everyday PDF tools, without handing over your files. Merge, split,
-          rotate, and rearrange — right where your documents belong.
+        <p className="hero-description">
+          Bring documents together, put pages in order, and keep just the tools
+          you need. All in one place.
         </p>
         <div className="hero-actions">
-          <a className="button button-primary" href="#tools">
-            Find your PDF tool
+          <a className="flow-button" href="#tools">
+            Try the browser workspace <span aria-hidden="true">↗</span>
           </a>
-          <a className="text-link" href="#privacy">
-            Meet browser-only
+          <a className="landing-text-link" href="#platforms">
+            Explore the app plans <span aria-hidden="true">→</span>
           </a>
         </div>
         <p className="hero-note">
-          <Icon name="check" />
-          Free to use. No account. Just your files.
+          <Icon name="browser" />
+          Browser preview now · Desktop & mobile planned
         </p>
       </div>
       <div className="hero-visual">
         <DocumentDemo />
+        <p className="hero-visual-caption">
+          A small preview. Select a page and try an action.
+        </p>
       </div>
     </section>
   );

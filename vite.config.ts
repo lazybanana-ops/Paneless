@@ -5,6 +5,8 @@ import { defineConfig } from "vite";
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Material Tailwind 2 includes React 18; use the app's React instance.
+  resolve: { dedupe: ["react", "react-dom"] },
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: "serve",

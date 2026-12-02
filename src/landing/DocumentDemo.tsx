@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { Icon } from "./Icon";
+import { Button, Card } from "../components/MaterialControls";
 import "./DocumentDemo.css";
 
 export function DocumentDemo() {
@@ -31,8 +32,10 @@ export function DocumentDemo() {
   }
   return (
     <div className="demo-wrap">
-      <section
+      <Card
+        shadow={false}
         className="document-demo"
+        role="region"
         aria-label="Interactive sample PDF preview"
       >
         <div className="window-bar">
@@ -41,13 +44,13 @@ export function DocumentDemo() {
             <i />
             <i />
           </span>
-          <span>Paneless / your workspace</span>
+          <span>Page edit</span>
           <Icon name="lock" />
         </div>
         <div className="demo-body">
           <div className="demo-heading">
             <div>
-              <h2>A little order, please</h2>
+              <h2>Every page in its place</h2>
               <p>
                 weekend-plans.pdf <span>· 3 pages</span>
               </p>
@@ -131,17 +134,17 @@ export function DocumentDemo() {
             ))}
           </div>
           <div className="demo-controls">
-            <button onClick={rotate}>
+            <Button ripple={false} onClick={rotate}>
               <Icon name="rotate" />
               Rotate page
-            </button>
-            <button onClick={move}>
+            </Button>
+            <Button ripple={false} onClick={move}>
               <Icon name="reorder" />
               Move page
-            </button>
-            <button className="reset-button" onClick={reset}>
+            </Button>
+            <Button ripple={false} className="reset-button" onClick={reset}>
               Reset
-            </button>
+            </Button>
           </div>
           <p className="demo-message" role="status">
             {message}
@@ -150,11 +153,13 @@ export function DocumentDemo() {
         <div className="demo-footer">
           <span>
             <Icon name="lock" />
-            Stays on your device
+            Interactive sample
           </span>
-          <span>No uploads</span>
+          <a href="#tools?group=pages">
+            Explore page edit <span aria-hidden="true">→</span>
+          </a>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

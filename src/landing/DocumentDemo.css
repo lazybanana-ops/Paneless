@@ -7,7 +7,8 @@
   .document-demo {
     @apply bg-surface overflow-hidden;
     border-radius: 16px;
-    box-shadow: 0 12px 48px color-mix(in srgb, var(--color-ink) 12%, transparent);
+    box-shadow: 0 12px 48px
+      color-mix(in srgb, var(--color-ink) 12%, transparent);
   }
   .window-bar {
     @apply border-b border-line flex items-center gap-5 text-muted bg-canvas;
@@ -89,7 +90,8 @@
     padding: 12px 10px;
     transform: rotate(var(--rotation));
     transition: transform 300ms var(--ease);
-    box-shadow: 0 2px 5px color-mix(in srgb, var(--color-page-ink) 10%, transparent);
+    box-shadow: 0 2px 5px
+      color-mix(in srgb, var(--color-page-ink) 10%, transparent);
   }
   .paper-brand {
     @apply block;

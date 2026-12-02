@@ -1,64 +1,57 @@
+import { Card } from "../components/MaterialControls";
 import { Icon } from "./Icon";
 
 export function Privacy() {
   return (
-    <section className="privacy-section" id="privacy">
-      <div className="page-container privacy-inner">
-        <div className="privacy-copy">
-          <h2>
-            Your files don’t
-            <br />
-            need a round trip.
-          </h2>
-          <p>
-            Most online PDF tools start with an upload. Paneless is being built
-            to do the work in your browser, so your documents never have to
-            leave your device.
-          </p>
-          <a className="text-link" href="#privacy-proof">
-            See how to verify it
-          </a>
-        </div>
-        <div className="privacy-flow">
-          <div className="flow-device">
-            <Icon name="file" />
-            <span>Your original</span>
-          </div>
-          <div className="local-processing">
-            <Icon name="lock" />
-            <strong>Your browser</strong>
-            <span>Open · Edit · Save</span>
-          </div>
-          <div className="flow-device">
-            <Icon name="check" />
-            <span>Your finished PDF</span>
-          </div>
-          <p>The entire journey stays on your device</p>
-        </div>
+    <section
+      className="landing-privacy section page-container"
+      id="privacy"
+      aria-labelledby="privacy-title"
+    >
+      <div className="landing-privacy-copy">
+        <p className="landing-kicker">Your documents stay yours</p>
+        <h2 id="privacy-title">
+          Useful tools.
+          <br />
+          Fewer handoffs.
+        </h2>
+        <p>
+          The current merge and reorder tools process PDFs on your device,
+          inside your browser. No account or document upload is needed.
+        </p>
+        <p>
+          That local approach is the foundation for Paneless as it grows beyond
+          the browser.
+        </p>
+        <a className="landing-text-link" href="#faq">
+          More about your files <span aria-hidden="true">→</span>
+        </a>
       </div>
-      <div className="page-container proof-row" id="privacy-proof">
-        <div>
-          <h3>Privacy you can inspect</h3>
-          <p>
-            Use your browser’s Network panel while merging to check that
-            document data never leaves your device.
-          </p>
+      <Card shadow={false} className="landing-privacy-card">
+        <div className="landing-card-top">
+          <Icon name="lock" />
+          <span>Current browser tools</span>
         </div>
-        <div>
-          <h3>Code you can question</h3>
-          <p>
-            Public source is part of the plan. Read the processing code, report
-            an issue, or host your own copy.
-          </p>
-        </div>
-        <div>
-          <h3>Only the essentials</h3>
-          <p>
-            No account to create. No document storage on a server. Just a
-            focused set of tools that runs locally.
-          </p>
-        </div>
-      </div>
+        <h3>On your device</h3>
+        <ol>
+          {[
+            ["Open", "Choose PDFs from your device"],
+            ["Edit", "Merge files or reorder pages locally"],
+            ["Save", "Download a new copy of your PDF"],
+          ].map(([title, copy], index) => (
+            <li key={title}>
+              <span>{index + 1}</span>
+              <div>
+                <strong>{title}</strong>
+                <p>{copy}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="landing-privacy-footnote">
+          The new workspace preview uses sample pages only
+        </p>
+      </Card>
     </section>
   );
 }

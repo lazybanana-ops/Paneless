@@ -120,14 +120,15 @@ function Paper({ page }: { page: SamplePage }) {
 export default function WorkspacePreview({
   group,
   query,
+  onRouteChange,
 }: {
   group: WorkspaceGroup;
   query: string;
+  onRouteChange: (href: string) => void;
 }) {
-  const [enabled, setEnabled] = useState(() => selectedTools(group, query));
-  const [active, setActive] = useState<ToolId>(
-    () => selectedTools(group, query)[0],
-  );
+  const enabled = selectedTools(group, query);
+  const [preferredTool, setPreferredTool] = useState<ToolId>(enabled[0]);
+  const active = enabled.includes(preferredTool) ? preferredTool : enabled[0];
   const [configuring, setConfiguring] = useState(false);
   const [pages, setPages] = useState<SamplePage[]>(originalPages);
   const [selection, setSelection] = useState<number[]>([]);
@@ -174,9 +175,8 @@ export default function WorkspacePreview({
           .filter((item) => enabled.includes(item.id) || item.id === id)
           .map((item) => item.id);
     if (!next.length) return;
-    setEnabled(next);
-    if (!next.includes(active)) setActive(next[0]);
-    window.history.replaceState(null, "", workspaceHref(group, next));
+    setPreferredTool(next.includes(active) ? active : next[0]);
+    onRouteChange(workspaceHref(group, next));
   }
   function togglePage(id: number) {
     setSelection((current) =>
@@ -369,7 +369,7 @@ export default function WorkspacePreview({
                   key={item.id}
                   aria-pressed={active === item.id && !reviewing}
                   onClick={() => {
-                    setActive(item.id);
+                    setPreferredTool(item.id);
                     setReviewing(false);
                   }}
                 >

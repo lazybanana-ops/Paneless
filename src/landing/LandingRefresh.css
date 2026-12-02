@@ -32,7 +32,7 @@
   min-height: 88px;
   gap: 24px;
 }
-.landing-shell .header-inner > a {
+.landing-shell .header-inner > a:first-child {
   font-size: 22px;
   font-weight: 600;
   letter-spacing: 0;
@@ -678,7 +678,7 @@
     min-height: 72px;
     gap: 12px;
   }
-  .landing-shell .header-inner > a {
+  .landing-shell .header-inner > a:first-child {
     font-size: 20px;
   }
   .landing-shell .header-inner > a img {
@@ -747,7 +747,7 @@
   .landing-shell .section {
     padding-block: 48px;
   }
-  .landing-tool-grid,
+  .landing-shell .landing-tool-grid,
   .landing-platform-grid,
   .landing-privacy,
   .landing-faq {

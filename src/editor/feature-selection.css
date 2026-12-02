@@ -350,7 +350,7 @@
   cursor: not-allowed;
   pointer-events: auto;
 }
-:root[data-theme="dark"] .flow-shell .flow-button {
+:root[data-theme="dark"] .flow-shell .flow-button:not(.flow-button-secondary) {
   color: #102337;
 }
 .flow-setup-footer .flow-button {

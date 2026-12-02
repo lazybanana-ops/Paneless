@@ -36,15 +36,9 @@ export function SiteHeader() {
           ))}
         </nav>
         <ThemeToggle />
-        <Button
-          ripple={false}
-          className="button button-dark header-cta"
-          onClick={() => {
-            window.location.hash = "#tools";
-          }}
-        >
+        <a className="button button-dark header-cta" href="#tools">
           Open in browser <span aria-hidden="true">↗</span>
-        </Button>
+        </a>
         <Button
           ripple={false}
           className="menu-toggle"

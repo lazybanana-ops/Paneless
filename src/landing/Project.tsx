@@ -1,4 +1,4 @@
-import { Button, Card } from "../components/MaterialControls";
+import { Card } from "../components/MaterialControls";
 import { Icon } from "./Icon";
 
 export function Project() {
@@ -40,15 +40,9 @@ export function Project() {
               Explore the new workspace without installing anything. Choose your
               tools and try the flow with sample pages.
             </p>
-            <Button
-              ripple={false}
-              className="flow-button"
-              onClick={() => {
-                window.location.hash = "#tools";
-              }}
-            >
+            <a className="flow-button" href="#tools">
               Open browser preview <span aria-hidden="true">↗</span>
-            </Button>
+            </a>
             <div className="landing-platform-links">
               <a href="#tools/merge">Use merge PDFs</a>
               <a href="#tools/reorder">Use reorder pages</a>

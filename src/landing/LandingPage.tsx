@@ -1,5 +1,4 @@
 import { SiteFooter } from "../components/SiteFooter";
-import { Button } from "../components/MaterialControls";
 import { useEffect } from "react";
 import { Faq } from "./Faq";
 import { Hero } from "./Hero";
@@ -45,15 +44,9 @@ export function LandingPage({ section = "" }: { section?: string }) {
             <h2 id="start-title">Make a little room for your PDFs</h2>
             <p>Choose your tools and take the new workspace for a spin.</p>
           </div>
-          <Button
-            ripple={false}
-            className="flow-button"
-            onClick={() => {
-              window.location.hash = "#tools";
-            }}
-          >
+          <a className="flow-button" href="#tools">
             Try the browser workspace <span aria-hidden="true">↗</span>
-          </Button>
+          </a>
         </section>
       </main>
       <SiteFooter />

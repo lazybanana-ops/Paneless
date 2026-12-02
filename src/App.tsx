@@ -21,15 +21,12 @@ function App() {
     window.addEventListener("hashchange", updateRoute);
     return () => window.removeEventListener("hashchange", updateRoute);
   }, []);
+  const routePath = route.split("?")[0];
   useEffect(() => {
-    if (
-      route === "#tools" ||
-      route.startsWith("#tools?") ||
-      route.startsWith("#workspace/")
-    ) {
+    if (routePath === "#tools" || routePath.startsWith("#workspace/")) {
       window.scrollTo({ top: 0, behavior: "instant" });
     }
-  }, [route]);
+  }, [routePath]);
   if (route === "#merge" || route === "#reorder") {
     return (
       <Suspense
@@ -67,6 +64,10 @@ function App() {
         <WorkspacePreview
           key={workspace.id}
           group={workspace}
+          onRouteChange={(href) => {
+            window.history.replaceState(null, "", href);
+            setRoute(href);
+          }}
           query={route.split("?")[1] ?? ""}
         />
       </Suspense>

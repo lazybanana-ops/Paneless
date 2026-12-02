@@ -1,4 +1,3 @@
-import { Button } from "../components/MaterialControls";
 import { Icon } from "./Icon";
 import { DocumentDemo } from "./DocumentDemo";
 
@@ -17,15 +16,9 @@ export function Hero() {
           you need. All in one place.
         </p>
         <div className="hero-actions">
-          <Button
-            ripple={false}
-            className="flow-button"
-            onClick={() => {
-              window.location.hash = "#tools";
-            }}
-          >
+          <a className="flow-button" href="#tools">
             Try the browser workspace <span aria-hidden="true">↗</span>
-          </Button>
+          </a>
           <a className="landing-text-link" href="#platforms">
             Explore the app plans <span aria-hidden="true">→</span>
           </a>

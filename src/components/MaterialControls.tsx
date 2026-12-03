@@ -7,10 +7,7 @@ import {
   Card as MaterialCard,
   type CardProps,
 } from "@material-tailwind/react/components/Card";
-import {
-  Checkbox as MaterialCheckbox,
-  type CheckboxProps,
-} from "@material-tailwind/react/components/Checkbox";
+import type { CheckboxProps } from "@material-tailwind/react/components/Checkbox";
 
 // Material Tailwind 2's generated Pick declarations make removed React DOM props
 // required. Use its original prop interfaces without forwarding obsolete events.
@@ -22,8 +19,29 @@ export function Button(props: ButtonProps) {
 export function Card(props: CardProps) {
   return <MaterialCard {...(props as ComponentProps<typeof MaterialCard>)} />;
 }
-export function Checkbox(props: CheckboxProps) {
+export function Checkbox({
+  id,
+  checked,
+  disabled,
+  onChange,
+  label,
+  className,
+  containerProps,
+  labelProps,
+}: CheckboxProps) {
   return (
-    <MaterialCheckbox {...(props as ComponentProps<typeof MaterialCheckbox>)} />
+    <label className="native-check-row" htmlFor={id}>
+      <span className={containerProps?.className}>
+        <input
+          type="checkbox"
+          id={id}
+          checked={checked}
+          disabled={disabled}
+          onChange={onChange}
+          className={className}
+        />
+      </span>
+      <span className={labelProps?.className}>{label}</span>
+    </label>
   );
 }

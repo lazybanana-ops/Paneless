@@ -8,6 +8,8 @@
   background: var(--flow-line);
 }
 .workspace-back {
+  margin-left: 0;
+  flex: 0 0 auto;
   color: var(--flow-secondary);
 }
 .workspace-back:hover {
@@ -15,6 +17,23 @@
 }
 .workspace-header-title {
   font-weight: 500;
+}
+.workspace-flow-steps {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  justify-content: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 32px;
+  border-bottom: 1px solid var(--flow-line);
+  box-shadow: 0 2px 6px #172f4c0a;
+  background: var(--flow-surface);
+}
+.workspace-flow-steps li.is-complete > span {
+  color: var(--flow-surface);
+  background: var(--flow-ink);
+  border-color: var(--flow-ink);
 }
 .workspace-preview-banner {
   display: flex;
@@ -108,6 +127,11 @@
   border: 1px solid var(--flow-line);
   border-radius: 8px;
   min-width: 0;
+  animation: tool-settings-open 220ms var(--ease) both;
+}
+@keyframes tool-settings-open {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .workspace-tool-settings > div {
   display: flex;
@@ -556,7 +580,11 @@
   margin-top: 20px;
   font-size: 13px;
 }
-.workspace-format select {
+.workspace-format select,
+.workspace-format input {
+  width: 100%;
+  min-width: 0;
+  color: var(--flow-ink);
   border: 1px solid var(--flow-line);
   border-radius: 8px;
   padding: 12px;
@@ -730,8 +758,14 @@
     margin-left: auto;
   }
   .workspace-back {
-    margin-left: auto;
+    margin-left: 0;
     font-size: 13px;
+  }
+  .workspace-flow-steps {
+    justify-content: space-between;
+    gap: 8px;
+    padding-inline: 16px;
+    font-size: 12px;
   }
   .workspace-preview-banner {
     justify-content: flex-start;
@@ -807,4 +841,44 @@
   .workspace-inspector > .flow-button {
     min-height: 48px;
   }
+}
+
+.sample-mark[data-style="Watermark"] {
+  bottom: 44%;
+  transform: rotate(-25deg);
+  font:
+    24px Georgia,
+    serif;
+  color: #607d91;
+  background: transparent;
+}
+.sample-mark[data-style="Header"] {
+  bottom: auto;
+  top: 16%;
+}
+.sample-mark[data-style="Footer"] {
+  bottom: 4%;
+}
+.sample-mark[data-style="Signature"],
+.sample-mark[data-style="Initials"] {
+  font:
+    italic 18px Georgia,
+    serif;
+  background: white;
+  border-bottom: 1px solid #8293a0;
+}
+.sample-mark[data-style="Highlight"] {
+  background: #f7e8a6;
+}
+.sample-mark[data-style="Note"] {
+  background: #fff0bc;
+  text-align: left;
+}
+.sample-mark[data-style="Shape"] {
+  border: 2px solid #587b95;
+  color: transparent;
+  background: transparent;
+}
+.workspace-page-meta {
+  font-variant-numeric: tabular-nums;
 }

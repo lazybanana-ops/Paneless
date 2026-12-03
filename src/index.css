@@ -68,8 +68,31 @@
     @apply m-0 min-w-80 bg-canvas font-sans text-ink;
     scrollbar-color: var(--color-line) var(--color-canvas);
     transition:
-      background-color 200ms var(--ease),
-      color 200ms var(--ease);
+      background-color 1500ms var(--ease),
+      color 1500ms var(--ease);
+  }
+
+  @keyframes theme-radial-reveal {
+    from {
+      clip-path: circle(
+        0% at var(--theme-transition-x, 50%) var(--theme-transition-y, 0%)
+      );
+    }
+    to {
+      clip-path: circle(
+        150% at var(--theme-transition-x, 50%) var(--theme-transition-y, 0%)
+      );
+    }
+  }
+
+  ::view-transition-old(root) {
+    animation: none;
+    z-index: 0;
+  }
+
+  ::view-transition-new(root) {
+    animation: theme-radial-reveal 1500ms var(--ease) both;
+    z-index: 1;
   }
 
   h1,

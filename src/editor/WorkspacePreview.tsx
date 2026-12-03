@@ -1,3 +1,5 @@
+import { previewOptions, settingLabels } from "./previewOptions";
+import sampleImage from "../assets/Logo.png";
 import { useEffect, useRef, useState } from "react";
 import { Button, Checkbox } from "../components/MaterialControls";
 import { Brand } from "../components/Brand";
@@ -18,8 +20,13 @@ type SamplePage = {
   title: string;
   rotation: number;
   mark?: string;
+  template?: number;
+  size?: string;
+  source?: string;
+  style?: string;
+  merged?: boolean;
 };
-type Output = { name: string; pages: number[] };
+type Output = { name: string; pages: number[]; summary?: string };
 type Snapshot = { pages: SamplePage[]; outputs: Output[]; selection: number[] };
 const originalPages: SamplePage[] = [
   "Project proposal",
@@ -35,17 +42,29 @@ const appendixPages: SamplePage[] = [
 ];
 
 function Paper({ page }: { page: SamplePage }) {
+  const template = page.template ?? page.id;
+  const paperStyle = { transform: `rotate(${page.rotation}deg)` };
+  if (!template)
+    return (
+      <div className="sample-paper" style={paperStyle}>
+        {page.mark && (
+          <div className="sample-mark" data-style={page.style}>
+            {page.mark}
+          </div>
+        )}
+      </div>
+    );
   return (
     <div
-      className={`sample-paper sample-paper-${page.id === 1 ? "cover" : "body"}`}
-      style={{ transform: `rotate(${page.rotation}deg)` }}
+      className={`sample-paper sample-paper-${template === 1 ? "cover" : "body"}`}
+      style={paperStyle}
       aria-hidden="true"
     >
       <div className="sample-paper-top">
         <span>FORM & FIELD</span>
         <span>2026</span>
       </div>
-      {page.id === 1 ? (
+      {template === 1 ? (
         <>
           <div className="sample-cover-mark">
             <span />
@@ -72,7 +91,7 @@ function Paper({ page }: { page: SamplePage }) {
             <i />
             <i />
           </div>
-          {page.id % 3 === 0 ? (
+          {template % 3 === 0 ? (
             <div className="sample-table">
               {["Discovery", "Design", "Delivery"].map((label) => (
                 <div key={label}>
@@ -81,7 +100,7 @@ function Paper({ page }: { page: SamplePage }) {
                 </div>
               ))}
             </div>
-          ) : page.id % 2 === 0 ? (
+          ) : template % 2 === 0 ? (
             <div className="sample-diagram">
               <span />
               <span />
@@ -105,13 +124,27 @@ function Paper({ page }: { page: SamplePage }) {
       {page.mark && (
         <div
           className={`sample-mark${page.mark === "Redacted" ? " sample-redaction" : ""}`}
+          data-style={page.style}
         >
-          {page.mark}
+          {page.style === "Image" ? (
+            <img src={sampleImage} alt="" width="36" height="36" />
+          ) : page.style === "Drawing" ? (
+            <svg viewBox="0 0 90 20" width="90" height="20" aria-hidden="true">
+              <path
+                d="M3 15 Q18 2 19 10 T39 9 T54 10 Q60 4 65 12 L86 9"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
+            </svg>
+          ) : (
+            page.mark
+          )}
         </div>
       )}
       <div className="sample-paper-bottom">
         <span>Form & Field Studio</span>
-        <span>{String(page.id).padStart(2, "0")}</span>
+        <span>{String(template).padStart(2, "0")}</span>
       </div>
     </div>
   );
@@ -121,10 +154,12 @@ export default function WorkspacePreview({
   group,
   query,
   onRouteChange,
+  onReady,
 }: {
   group: WorkspaceGroup;
   query: string;
   onRouteChange: (href: string) => void;
+  onReady: () => void;
 }) {
   const enabled = selectedTools(group, query);
   const [preferredTool, setPreferredTool] = useState<ToolId>(enabled[0]);
@@ -142,12 +177,48 @@ export default function WorkspacePreview({
   const [message, setMessage] = useState(
     "Choose an action, then select the pages you want to work with.",
   );
+  const [settings, setSettings] = useState<Record<string, string>>({});
+  const option = settings[active] ?? previewOptions[active]?.[0] ?? "";
   const [format, setFormat] = useState("PNG");
   const [compression, setCompression] = useState("Balanced");
   const tools = groupTools(group);
   const tool = getTool(active)!;
+  useEffect(() => {
+    onReady();
+  }, [onReady]);
   const selected = pages.filter((page) => selection.includes(page.id));
-  const appendixAdded = pages.some((page) => page.id > 6);
+  const appendixAdded = pages.some((page) => page.merged);
+  const [entries, setEntries] = useState<Record<string, string>>({});
+  const fieldKey = active === "search" ? active : active + "/" + option;
+  const examples: Record<string, string> = {
+    Name: "Alex Morgan",
+    Date: "12 December 2026",
+    Address: "18 Studio Lane",
+    Title: "Studio proposal",
+    Author: "Form & Field",
+    Subject: "Workspace design",
+    Text: "For review",
+    Note: "Confirm with studio",
+    Header: "Studio proposal",
+    Footer: "Form & Field",
+    Watermark: "Draft",
+    Bookmark: "Project overview",
+  };
+  const initialEntry = active === "search" ? "proposal" : examples[option];
+  const entry = entries[fieldKey] ?? initialEntry ?? "";
+  const cleanupPages = pages.filter((page, index) =>
+    option === "Blank pages"
+      ? page.template === 0 && !page.mark
+      : pages
+          .slice(0, index)
+          .some(
+            (other) =>
+              (other.template ?? other.id) === (page.template ?? page.id) &&
+              other.mark === page.mark &&
+              other.size === page.size &&
+              other.rotation === page.rotation,
+          ),
+  );
   const pageIndex =
     selection.length === 1
       ? pages.findIndex((page) => page.id === selection[0])
@@ -155,7 +226,7 @@ export default function WorkspacePreview({
   const splitPoints = pages.flatMap((page, index) =>
     selection.includes(page.id) && index < pages.length - 1 ? [index + 1] : [],
   );
-  const result = outputs.length
+  const result: Output[] = outputs.length
     ? outputs
     : [
         {
@@ -195,9 +266,125 @@ export default function WorkspacePreview({
     setMessage("Last preview change undone");
   }
   function applyAction() {
+    if (active === "search") {
+      const matches = pages.filter((page) =>
+        option === "Match case"
+          ? page.title.includes(entry)
+          : page.title.toLowerCase().includes(entry.toLowerCase()),
+      );
+      setSelection(matches.map((page) => page.id));
+      setMessage(
+        matches.length
+          ? `Found “${entry}” on ${matches.length} sample page(s)`
+          : `No page titles contain “${entry}”`,
+      );
+      return;
+    }
     checkpoint();
-    if (active === "merge") {
-      setPages([...pages, ...appendixPages]);
+    let nextId = Math.max(...pages.map((page) => page.id)) + 1;
+    if (previewOptions[active]) {
+      if (active === "duplicate") {
+        const copies = option === "Two copies" ? 2 : 1;
+        setPages(
+          pages.flatMap((page) =>
+            selection.includes(page.id)
+              ? [
+                  page,
+                  ...Array.from({ length: copies }, () => ({
+                    ...page,
+                    template: page.template ?? page.id,
+                    id: nextId++,
+                  })),
+                ]
+              : [page],
+          ),
+        );
+      } else if (active === "blank" || active === "insert") {
+        const next = [...pages];
+        const blank = active === "blank";
+        const position =
+          pageIndex < 0
+            ? pages.length
+            : pageIndex + Number(option !== "Before selected page");
+        next.splice(position, 0, {
+          id: nextId,
+          title: blank ? "Blank page" : "References",
+          rotation: 0,
+          template: blank ? 0 : 7,
+          size: blank ? option : undefined,
+          source: blank ? undefined : "Project notes.pdf",
+        });
+        setPages(next);
+        setSelection([nextId]);
+      } else if (active === "cleanup") {
+        const removed = new Set(cleanupPages.map((page) => page.id));
+        setPages(pages.filter((page) => !removed.has(page.id)));
+        setSelection(selection.filter((id) => !removed.has(id)));
+      } else if (["password", "metadata", "ocr", "compare"].includes(active)) {
+        const summaries: Record<string, string> = {
+          password:
+            option === "Add password"
+              ? "Sample access · Password required"
+              : "Sample access · Open access",
+          metadata: `${option} · ${entry}`,
+          ocr: `${option} OCR sample · ${selected.map((page) => page.title).join(" / ")}`,
+          compare:
+            option === "Project notes.pdf"
+              ? `Page count · ${pages.length} in the proposal, 2 in Project notes.pdf`
+              : "Page 4 · Schedule revised from four weeks to six",
+        };
+        setOutputs([
+          {
+            name: "Studio proposal.pdf",
+            pages: pages.map((page) => page.id),
+            summary: summaries[active],
+          },
+        ]);
+        setReviewing(true);
+      } else {
+        const marks: Record<string, string> = {
+          Signature: "Alex Morgan",
+          Initials: "AM",
+          Image: "Studio image",
+          Shape: "Rectangle",
+          Highlight: "Highlighted passage",
+          Drawing: "Freehand stroke",
+        };
+        setPages(
+          pages.map((page) => {
+            if (!selection.includes(page.id)) return page;
+            if (active === "crop") return { ...page, size: option };
+            if (active === "replace")
+              return {
+                ...page,
+                title: option,
+                template: option === "References" ? 7 : 8,
+                source: "Project notes.pdf",
+                mark: undefined,
+              };
+            return {
+              ...page,
+              style: option,
+              mark:
+                active === "forms"
+                  ? `${option} · ${entry}`
+                  : entry || marks[option] || option,
+            };
+          }),
+        );
+      }
+      setMessage(`${tool.name} · ${option} preview`);
+    } else if (active === "merge") {
+      setPages([
+        ...pages,
+        ...appendixPages.map((page) => ({
+          ...page,
+          id: nextId++,
+          template: page.id,
+          merged: true,
+          source: "Project notes.pdf",
+        })),
+      ]);
       setMessage("Added 2 pages from Project notes.pdf to the sample document");
     } else if (active === "delete") {
       setPages(pages.filter((page) => !selection.includes(page.id)));
@@ -245,6 +432,7 @@ export default function WorkspacePreview({
           selection.includes(page.id)
             ? {
                 ...page,
+                style: undefined,
                 mark:
                   active === "redact"
                     ? "Redacted"
@@ -301,11 +489,23 @@ export default function WorkspacePreview({
       `Original page ${selection[0]} moved to position ${pageIndex + direction + 1}`,
     );
   }
-  const needsSelection = !["merge", "compress", "images-to-pdf"].includes(
-    active,
-  );
+  const needsSelection = ![
+    "merge",
+    "compress",
+    "images-to-pdf",
+    "blank",
+    "search",
+    "compare",
+    "metadata",
+    "password",
+    "cleanup",
+  ].includes(active);
   const actionDisabled =
     (needsSelection && !selection.length) ||
+    (initialEntry !== undefined && !entry.trim()) ||
+    (active === "insert" && selection.length !== 1) ||
+    (active === "cleanup" &&
+      (!cleanupPages.length || cleanupPages.length === pages.length)) ||
     (active === "merge" && appendixAdded) ||
     (active === "delete" && selection.length === pages.length) ||
     (active === "split" && !splitPoints.length);
@@ -350,6 +550,17 @@ export default function WorkspacePreview({
         <span className="workspace-header-title">{group.name}</span>
         <ThemeToggle />
       </header>
+      <ol className="flow-steps workspace-flow-steps" aria-label="PDF workflow">
+        <li className="is-complete">
+          <span aria-hidden="true">✓</span> Choose your tools
+        </li>
+        <li aria-current={reviewing ? undefined : "step"}>
+          <span>2</span> Work with your pages
+        </li>
+        <li aria-current={reviewing ? "step" : undefined}>
+          <span>3</span> Review your result
+        </li>
+      </ol>
       <div className="workspace-preview-banner">
         <span>Design preview</span>
         <p>Explore with sample pages · no files are uploaded or downloaded</p>
@@ -467,12 +678,20 @@ export default function WorkspacePreview({
                         <Icon name="file" />
                         <div>
                           <strong>{file.name}</strong>
+                          {file.summary && <p>{file.summary}</p>}
                           <span>
                             {file.pages.length}{" "}
-                            {file.pages.length === 1 ? "page" : "pages"} ·
-                            original{" "}
-                            {file.pages.length === 1 ? "page" : "pages"}{" "}
-                            {file.pages.join(", ")}
+                            {file.pages.length === 1 ? "page" : "pages"} · page
+                            order{" "}
+                            {file.pages
+                              .map((id) => {
+                                const page = pages.find(
+                                  (item) => item.id === id,
+                                );
+                                const ref = page?.template ?? id;
+                                return ref ? String(ref) : "blank";
+                              })
+                              .join(", ")}
                           </span>
                         </div>
                       </li>
@@ -539,7 +758,17 @@ export default function WorkspacePreview({
                               <Icon name="check" />
                             )}
                           </span>
-                          <div className="sample-paper-frame">
+                          <div
+                            className="sample-paper-frame"
+                            style={{
+                              aspectRatio:
+                                page.size === "Square"
+                                  ? "1"
+                                  : page.size?.startsWith("Letter")
+                                    ? "8.5 / 11"
+                                    : undefined,
+                            }}
+                          >
                             <Paper page={page} />
                           </div>
                         </button>
@@ -550,18 +779,21 @@ export default function WorkspacePreview({
                               {page.title}
                             </span>
                           </span>
-                          <span title="Original page number">p. {page.id}</span>
+                          <span title="Source page">
+                            {page.template === 0
+                              ? "Blank"
+                              : `p. ${page.template ?? page.id}`}
+                          </span>
                         </div>
-                        {page.id > 6 && (
+                        {page.source && (
                           <span className="workspace-page-source">
-                            Project notes.pdf
+                            {page.source}
                           </span>
                         )}
                       </div>
                     ))}
                   </div>
                   <div className="workspace-page-hint">
-                    <Icon name="check" />
                     <span>
                       Select pages to apply an action. The p. labels keep track
                       of their original order.
@@ -644,7 +876,7 @@ export default function WorkspacePreview({
                       For this preview, the six sample pages represent your
                       selected images, one per page.
                     </div>
-                  ) : (
+                  ) : needsSelection ? (
                     <div className="workspace-selection-summary">
                       <span>Selected pages</span>
                       <strong>
@@ -658,6 +890,47 @@ export default function WorkspacePreview({
                           : `${selected.length} of ${pages.length} pages`}
                       </p>
                     </div>
+                  ) : null}
+                  {previewOptions[active] && (
+                    <label className="workspace-format">
+                      {settingLabels[active]}
+                      <select
+                        value={option}
+                        onChange={(e) =>
+                          setSettings({ ...settings, [active]: e.target.value })
+                        }
+                      >
+                        {previewOptions[active].map((value) => (
+                          <option key={value}>{value}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {initialEntry !== undefined && (
+                    <label className="workspace-format">
+                      {active === "search"
+                        ? "Search sample page titles"
+                        : option + " text"}
+                      <input
+                        value={entry}
+                        onChange={(e) =>
+                          setEntries({ ...entries, [fieldKey]: e.target.value })
+                        }
+                      />
+                    </label>
+                  )}
+                  {active === "cleanup" && (
+                    <p>
+                      {cleanupPages.length
+                        ? "Pages to remove: " +
+                          cleanupPages
+                            .map((page) => pages.indexOf(page) + 1)
+                            .join(", ")
+                        : "No matches. Add a blank page or duplicate a page to try cleanup."}
+                    </p>
+                  )}
+                  {active === "insert" && (
+                    <p>Select one page for the insertion point.</p>
                   )}
                   {active === "pdf-to-images" && (
                     <label className="workspace-format">

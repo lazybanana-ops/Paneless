@@ -13,8 +13,14 @@ import "./LandingRefresh.css";
 
 export function LandingPage({ section = "" }: { section?: string }) {
   useEffect(() => {
-    if (section) document.getElementById(section)?.scrollIntoView();
-    else window.scrollTo({ top: 0, behavior: "instant" });
+    if (section) {
+      document.getElementById(section)?.scrollIntoView({
+        behavior: "auto",
+        block: "start",
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
   }, [section]);
   return (
     <div className="flow-shell landing-shell">

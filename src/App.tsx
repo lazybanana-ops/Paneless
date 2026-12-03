@@ -1,9 +1,34 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { EditorPlaceholder } from "./editor/EditorPlaceholder";
-import { workspaceGroups } from "./editor/workspaceCatalog";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { WorkspaceLoading } from "./editor/WorkspaceLoading";
+import { retainTools } from "./editor/toolDownloads";
+import {
+  workspaceGroups,
+  type WorkspaceGroup,
+} from "./editor/workspaceCatalog";
+import {
+  usePdfImport,
+  useWorkspaceDocument,
+} from "./editor/useWorkspaceDocument";
 import { getTool } from "./editor/toolCatalog";
-import { LandingPage } from "./landing/LandingPage";
 import "./App.css";
+
+const LandingPage = lazy(() =>
+  import("./landing/LandingPage").then((module) => ({
+    default: module.LandingPage,
+  })),
+);
+const EditorPlaceholder = lazy(() =>
+  import("./editor/EditorPlaceholder").then((module) => ({
+    default: module.EditorPlaceholder,
+  })),
+);
 
 const MergePdf = lazy(() => import("./merge/MergeTool"));
 const ReorderPdf = lazy(() => import("./reorder/ReorderTool"));
@@ -14,47 +39,36 @@ const FeatureSelection = lazy(() =>
 );
 const WorkspacePreview = lazy(() => import("./editor/WorkspacePreview"));
 
-function WorkspaceLoading({ name }: { name: string }) {
-  return (
-    <main className="workspace-loading" role="status" aria-live="polite">
-      <div className="workspace-loading-sheet" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
-      <p>Preparing your workspace</p>
-      <span className="workspace-loading-detail">
-        Arranging sample pages for {name.toLowerCase()}
-      </span>
-    </main>
+function WorkspaceFlow({
+  route,
+  group,
+  onRouteChange,
+}: {
+  route: string;
+  group?: WorkspaceGroup;
+  onRouteChange: (href: string) => void;
+}) {
+  const imported = useWorkspaceDocument([]);
+  const pdfImport = usePdfImport(imported);
+  return group ? (
+    <WorkspacePreview
+      key={group.id}
+      group={group}
+      query={route.split("?")[1] ?? ""}
+      onRouteChange={onRouteChange}
+      imported={imported}
+      pdfImport={pdfImport}
+    />
+  ) : (
+    <FeatureSelection key={route} />
   );
 }
 
-function App() {
+function Routes() {
   const [route, setRoute] = useState(window.location.hash);
-  const [workspaceLoading, setWorkspaceLoading] = useState(false);
-  const loadingTimer = useRef<number | undefined>(undefined);
-  const startWorkspaceLoading = () => {
-    setWorkspaceLoading(true);
-    window.clearTimeout(loadingTimer.current);
-    loadingTimer.current = window.setTimeout(
-      () => setWorkspaceLoading(false),
-      850,
-    );
-  };
-  const completeWorkspaceLoading = useCallback(() => {
-    setWorkspaceLoading(false);
-    window.clearTimeout(loadingTimer.current);
-  }, []);
   useEffect(() => {
     const updateRoute = () => {
       const nextRoute = window.location.hash;
-      if (nextRoute.startsWith("#workspace/")) {
-        startWorkspaceLoading();
-      } else {
-        setWorkspaceLoading(false);
-      }
       setRoute(nextRoute);
     };
     window.addEventListener("hashchange", updateRoute);
@@ -62,60 +76,63 @@ function App() {
     return () => {
       window.removeEventListener("hashchange", updateRoute);
       window.removeEventListener("popstate", updateRoute);
-      window.clearTimeout(loadingTimer.current);
     };
   }, []);
   const routePath = route.split("?")[0];
   useEffect(() => {
+    if (
+      routePath !== "#tools" &&
+      !workspaceGroups.some((group) => routePath === "#workspace/" + group.id)
+    )
+      retainTools([]);
+  }, [routePath]);
+  useEffect(() => {
     if (routePath === "#tools" || routePath.startsWith("#workspace/")) {
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      window.scrollTo({
+        top: 0,
+        behavior: reduceMotion ? "instant" : "smooth",
+      });
     }
   }, [routePath]);
   if (route === "#merge" || route === "#reorder") {
     return (
       <Suspense
-        fallback={<p className="page-container">Loading merge tool…</p>}
+        fallback={
+          <WorkspaceLoading
+            title={
+              route === "#reorder"
+                ? "Opening Reorder pages"
+                : "Opening Merge PDFs"
+            }
+          />
+        }
       >
         {route === "#reorder" ? <ReorderPdf /> : <MergePdf />}
       </Suspense>
     );
   }
-  if (route === "#tools" || route.startsWith("#tools?"))
-    return (
-      <Suspense
-        fallback={
-          <p className="page-container" role="status">
-            Opening tools…
-          </p>
-        }
-      >
-        <FeatureSelection key={route} />
-      </Suspense>
-    );
-
   const workspace = workspaceGroups.find(
     (group) => group.id === route.match(/^#workspace\/([^?]+)/)?.[1],
   );
-  if (workspace)
-    if (workspaceLoading)
-      return <WorkspaceLoading name={workspace.name} />;
-  if (workspace)
+  if (workspace || routePath === "#tools")
     return (
       <Suspense
         fallback={
-          <WorkspaceLoading name={workspace.name} />
+          <WorkspaceLoading
+            title={"Opening " + (workspace?.name.toLowerCase() ?? "tools")}
+          />
         }
       >
-        <WorkspacePreview
-          key={workspace.id}
+        <WorkspaceFlow
+          route={route}
           group={workspace}
           onRouteChange={(href) => {
             window.history.replaceState(null, "", href);
             setRoute(href);
           }}
-          query={route.split("?")[1] ?? ""}
-          onReady={completeWorkspaceLoading}
         />
       </Suspense>
     );
@@ -125,7 +142,7 @@ function App() {
     if (tool.id === "merge" || tool.id === "reorder") {
       return (
         <Suspense
-          fallback={<p className="page-container">Loading PDF editor…</p>}
+          fallback={<WorkspaceLoading title={"Opening " + tool.name} />}
         >
           {tool.id === "reorder" ? <ReorderPdf /> : <MergePdf />}
         </Suspense>
@@ -136,4 +153,33 @@ function App() {
   return <LandingPage section={route.slice(1)} />;
 }
 
-export default App;
+class RouteError extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <WorkspaceLoading
+        title="This page could not open"
+        detail="Check your connection and try again."
+        retry={() => window.location.reload()}
+      />
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+export default function App() {
+  return (
+    <RouteError>
+      <Suspense fallback={<WorkspaceLoading title="Opening Paneless" />}>
+        <Routes />
+      </Suspense>
+    </RouteError>
+  );
+}

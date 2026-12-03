@@ -38,13 +38,13 @@ export function Project() {
             <h3>Browser</h3>
             <p>
               Explore the new workspace without installing anything. Choose your
-              tools and try the flow with sample pages.
+              tools to merge your PDFs or explore the sample pages.
             </p>
             <a className="flow-button" href="#tools">
               Open browser preview <span aria-hidden="true">↗</span>
             </a>
             <div className="landing-platform-links">
-              <a href="#tools/merge">Use merge PDFs</a>
+              <a href="#tools?group=pages&tools=merge">Use merge PDFs</a>
               <a href="#tools/reorder">Use reorder pages</a>
             </div>
           </Card>

@@ -64,8 +64,7 @@ export function Toolkit() {
         ))}
       </div>
       <p className="landing-section-note">
-        The new workspaces use sample documents while the design is being
-        developed
+        Choose Merge PDFs in Page edit to work with your own files.
       </p>
     </section>
   );

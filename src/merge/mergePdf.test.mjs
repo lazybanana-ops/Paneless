@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PDFDocument, degrees } from "pdf-lib";
 import { mergePdfFiles } from "./mergeDocuments.ts";
+import { writePagePlan } from "./writePagePlan.ts";
 
 async function fixture(name, widths) {
   const pdf = await PDFDocument.create();
@@ -30,6 +31,32 @@ test("rejects fewer than two files", async () => {
   await assert.rejects(mergePdfFiles([]), /at least two/);
 });
 
+test("workspace export follows the reviewed order, including repeated and rotated source pages", async () => {
+  const files = [
+    await fixture("same.pdf", [200, 210]),
+    await fixture("same.pdf", [300]),
+  ];
+  const bytes = await writePagePlan({
+    files,
+    pages: [
+      { fileIndex: 1, pageIndex: 0, rotation: 0 },
+      { fileIndex: 0, pageIndex: 1, rotation: 90 },
+      { fileIndex: 1, pageIndex: 0, rotation: 180 },
+    ],
+  });
+  const result = await PDFDocument.load(bytes);
+  assert.deepEqual(
+    result
+      .getPages()
+      .map((page) => [page.getWidth(), page.getRotation().angle]),
+    [
+      [300, 90],
+      [210, 180],
+      [300, 270],
+    ],
+  );
+});
+
 test("identifies the invalid file without returning partial output", async () => {
   const valid = await fixture("valid.pdf", [200]);
   await assert.rejects(
@@ -37,4 +64,3 @@ test("identifies the invalid file without returning partial output", async () =>
     /broken.pdf/,
   );
 });
-

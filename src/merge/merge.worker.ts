@@ -1,8 +1,12 @@
 import { mergePdfFiles } from "./mergeDocuments";
 
-self.onmessage = async (event: MessageEvent<File[]>) => {
+import { writePagePlan, type PagePlan } from "./writePagePlan";
+
+self.onmessage = async (event: MessageEvent<File[] | PagePlan>) => {
   try {
-    const bytes = await mergePdfFiles(event.data);
+    const bytes = Array.isArray(event.data)
+      ? await mergePdfFiles(event.data)
+      : await writePagePlan(event.data);
     self.postMessage({ bytes }, { transfer: [bytes.buffer] });
   } catch (error) {
     self.postMessage({
@@ -13,4 +17,3 @@ self.onmessage = async (event: MessageEvent<File[]>) => {
     });
   }
 };
-

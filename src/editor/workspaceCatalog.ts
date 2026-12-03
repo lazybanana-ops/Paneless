@@ -84,6 +84,7 @@ export function groupTools(group: WorkspaceGroup) {
 export function selectedTools(group: WorkspaceGroup, query: string): ToolId[] {
   const parameter = new URLSearchParams(query).get("tools");
   if (parameter === null) return [...group.defaults];
+  if (parameter === "") return [];
   const ids = parameter.split(",");
   const valid = group.tools.filter((id) => ids.includes(id));
   return valid.length ? valid : [...group.defaults];

@@ -70,7 +70,11 @@ export function downloadTool(id: ToolId, retry = false) {
   const download: Download = { controller: new AbortController() };
   downloads.set(id, download);
   changed();
-  void readAction(id, download.controller.signal).then(
+  const signal = AbortSignal.any([
+    download.controller.signal,
+    AbortSignal.timeout(30_000),
+  ]);
+  void readAction(id, signal).then(
     (action) => {
       if (downloads.get(id) !== download) return;
       downloads.set(id, { ...download, action });

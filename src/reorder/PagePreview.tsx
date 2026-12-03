@@ -51,18 +51,23 @@ export function PagePreview({
   useEffect(() => {
     const target = canvas.current;
     if (!document || !target) return;
-    let disposed = false;
+    let generation = 0;
     let render:
       | ReturnType<Awaited<ReturnType<PDFDocumentProxy["getPage"]>>["render"]>
       | undefined;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
+        const current = ++generation;
+        render?.cancel();
+        render = undefined;
+        if (!entries.at(-1)?.isIntersecting) {
+          target.width = target.height = 0;
+          return;
+        }
         void document
           .getPage(page + 1)
           .then(async (pdfPage) => {
-            if (disposed) return;
+            if (current !== generation) return;
             const angle = (pdfPage.rotate + rotation) % 360;
             const original = pdfPage.getViewport({ scale: 1, rotation: angle });
             const viewport = pdfPage.getViewport({
@@ -73,20 +78,22 @@ export function PagePreview({
             });
             target.width = viewport.width;
             target.height = viewport.height;
+            target.style.aspectRatio = `${target.width} / ${target.height}`;
             render = pdfPage.render({ canvas: target, viewport });
             await render.promise;
           })
           .catch(() => {
-            if (!disposed) setError(true);
+            if (current === generation) setError(true);
           });
       },
       { rootMargin: "300px" },
     );
     observer.observe(target);
     return () => {
-      disposed = true;
+      ++generation;
       observer.disconnect();
       render?.cancel();
+      target.width = target.height = 0;
     };
   }, [document, page, large, rotation]);
   return error ? (
@@ -94,6 +101,8 @@ export function PagePreview({
   ) : (
     <canvas
       ref={canvas}
+      width={0}
+      height={0}
       className="reorder-canvas"
       aria-label={`Preview of original page ${page + 1}`}
     />

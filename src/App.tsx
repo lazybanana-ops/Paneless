@@ -8,7 +8,14 @@ import {
 } from "react";
 import { WorkspaceLoading } from "./editor/WorkspaceLoading";
 import { retainTools } from "./editor/toolDownloads";
-import { workspaceGroups } from "./editor/workspaceCatalog";
+import {
+  workspaceGroups,
+  type WorkspaceGroup,
+} from "./editor/workspaceCatalog";
+import {
+  usePdfImport,
+  useWorkspaceDocument,
+} from "./editor/useWorkspaceDocument";
 import { getTool } from "./editor/toolCatalog";
 import "./App.css";
 
@@ -31,6 +38,31 @@ const FeatureSelection = lazy(() =>
   })),
 );
 const WorkspacePreview = lazy(() => import("./editor/WorkspacePreview"));
+
+function WorkspaceFlow({
+  route,
+  group,
+  onRouteChange,
+}: {
+  route: string;
+  group?: WorkspaceGroup;
+  onRouteChange: (href: string) => void;
+}) {
+  const imported = useWorkspaceDocument([]);
+  const pdfImport = usePdfImport(imported);
+  return group ? (
+    <WorkspacePreview
+      key={group.id}
+      group={group}
+      query={route.split("?")[1] ?? ""}
+      onRouteChange={onRouteChange}
+      imported={imported}
+      pdfImport={pdfImport}
+    />
+  ) : (
+    <FeatureSelection key={route} />
+  );
+}
 
 function Routes() {
   const [route, setRoute] = useState(window.location.hash);
@@ -82,37 +114,25 @@ function Routes() {
       </Suspense>
     );
   }
-  if (route === "#tools" || route.startsWith("#tools?"))
-    return (
-      <Suspense
-        fallback={
-          <p className="page-container" role="status">
-            Opening tools…
-          </p>
-        }
-      >
-        <FeatureSelection key={route} />
-      </Suspense>
-    );
-
   const workspace = workspaceGroups.find(
     (group) => group.id === route.match(/^#workspace\/([^?]+)/)?.[1],
   );
-  if (workspace)
+  if (workspace || routePath === "#tools")
     return (
       <Suspense
         fallback={
-          <WorkspaceLoading title={"Opening " + workspace.name.toLowerCase()} />
+          <WorkspaceLoading
+            title={"Opening " + (workspace?.name.toLowerCase() ?? "tools")}
+          />
         }
       >
-        <WorkspacePreview
-          key={workspace.id}
+        <WorkspaceFlow
+          route={route}
           group={workspace}
           onRouteChange={(href) => {
             window.history.replaceState(null, "", href);
             setRoute(href);
           }}
-          query={route.split("?")[1] ?? ""}
         />
       </Suspense>
     );

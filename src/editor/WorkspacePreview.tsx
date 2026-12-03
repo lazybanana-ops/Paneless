@@ -1,10 +1,9 @@
 import { downloadTool, prepareTools, useToolDownloads } from "./toolDownloads";
-import { WorkspaceLoading } from "./WorkspaceLoading";
 import sampleImage from "../assets/logo-small.png";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   useWorkspaceDocument,
-  usePdfImport,
+  type usePdfImport,
   type WorkspacePage,
   type Output,
 } from "./useWorkspaceDocument";
@@ -24,16 +23,27 @@ import "./feature-selection.css";
 import "./workspace-preview.css";
 
 const MergedDownload = lazy(() =>
-  import("../merge/MergedDownload").then((module) => ({
-    default: module.MergedDownload,
-  })),
+  import("../merge/MergedDownload")
+    .then((module) => ({
+      default: module.MergedDownload,
+    }))
+    .catch(() => ({ default: DownloadUnavailable })),
 );
 
+function DownloadUnavailable() {
+  return <span role="alert">The PDF download could not load.</span>;
+}
+
 const PdfThumbnail = lazy(() =>
-  import("../reorder/PagePreview").then((module) => ({
-    default: module.PagePreview,
-  })),
+  import("../reorder/PagePreview")
+    .then((module) => ({
+      default: module.PagePreview,
+    }))
+    .catch(() => ({ default: ThumbnailUnavailable })),
 );
+function ThumbnailUnavailable() {
+  return <span>Page preview unavailable.</span>;
+}
 const importedActions: ToolId[] = [
   "merge",
   "split",
@@ -174,10 +184,14 @@ export default function WorkspacePreview({
   group,
   query,
   onRouteChange,
+  imported,
+  pdfImport,
 }: {
   group: WorkspaceGroup;
   query: string;
   onRouteChange: (href: string) => void;
+  imported: ReturnType<typeof useWorkspaceDocument>;
+  pdfImport: ReturnType<typeof usePdfImport>;
 }) {
   const enabled = useMemo(() => selectedTools(group, query), [group, query]);
   const downloads = useToolDownloads();
@@ -190,7 +204,6 @@ export default function WorkspacePreview({
     : (enabled[0] ?? group.defaults[0]);
   const [configuring, setConfiguring] = useState(false);
   const samples = useWorkspaceDocument(originalPages);
-  const imported = useWorkspaceDocument([]);
   const live =
     active === "merge" ||
     (imported.pages.length > 0 && importedActions.includes(active));
@@ -206,12 +219,7 @@ export default function WorkspacePreview({
     message,
     setMessage,
   } = live ? imported : samples;
-  const {
-    importFiles,
-    importing,
-    error: importError,
-    release,
-  } = usePdfImport(imported);
+  const { importFiles, importing, error: importError, release } = pdfImport;
   const fileInput = useRef<HTMLInputElement>(null);
   const [reviewing, setReviewing] = useState(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
@@ -220,10 +228,12 @@ export default function WorkspacePreview({
   }, [reviewing]);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const action = downloads.get(active)?.action;
-  const option = settings[active] ?? action?.defaultOption ?? action?.options?.[0] ?? "";
+  const option =
+    settings[active] ?? action?.defaultOption ?? action?.options?.[0] ?? "";
   const tools = groupTools(group);
   const tool = getTool(active)!;
-  const selected = pages.filter((page) => selection.includes(page.id));
+  const selectionSet = useMemo(() => new Set(selection), [selection]);
+  const selected = pages.filter((page) => selectionSet.has(page.id));
   const sourceCount = new Set(pages.map((page) => page.pdf)).size;
   const documentName = live
     ? (pages[0]?.source?.replace(/\.pdf$/i, "") ?? "Merge PDFs")
@@ -240,7 +250,7 @@ export default function WorkspacePreview({
       ? pages.findIndex((page) => page.id === selection[0])
       : -1;
   const splitPoints = pages.flatMap((page, index) =>
-    selection.includes(page.id) && index < pages.length - 1 ? [index + 1] : [],
+    selectionSet.has(page.id) && index < pages.length - 1 ? [index + 1] : [],
   );
   const result: Output[] =
     outputs.length && active !== "merge"
@@ -280,7 +290,7 @@ export default function WorkspacePreview({
         ),
       );
     }
-    setReviewing(false);
+    if (!next.includes(active)) setReviewing(false);
     if (next.length) setPreferredTool(next.includes(active) ? active : next[0]);
     onRouteChange(workspaceHref(group, next));
   }
@@ -302,7 +312,7 @@ export default function WorkspacePreview({
     setMessage(live ? "Last change undone." : "Last preview change undone");
   }
   function applyAction(direction = 0) {
-    if (!action?.apply) return;
+    if (importing || !action?.apply) return;
     const change = action.apply({
       pages,
       selected,
@@ -345,32 +355,6 @@ export default function WorkspacePreview({
       : (action?.label ?? "Preview result");
 
   if (!enabled.length) return <FeatureSelection initialGroupId={group.id} />;
-
-  const waiting = enabled.filter((id) => !downloads.get(id)?.action);
-  if (waiting.length || !action) {
-    const ready = enabled.filter((id) => downloads.get(id)?.action);
-    const failed = waiting.filter((id) => downloads.get(id)?.failed);
-    const nextTool = getTool(failed[0] ?? waiting[0])?.name ?? tool.name;
-    return (
-      <WorkspaceLoading
-        title={
-          failed.length ? "Could not load " + nextTool : "Loading " + nextTool
-        }
-        detail={
-          failed.length ? "Check your connection and try again." : undefined
-        }
-        completed={enabled.length - waiting.length}
-        total={enabled.length}
-        retry={
-          failed.length
-            ? () => failed.forEach((id) => downloadTool(id, true))
-            : undefined
-        }
-        back={workspaceHref(group, ready)}
-        backLabel={ready.length ? "Continue with ready tools" : "Change tools"}
-      />
-    );
-  }
 
   return (
     <div className="flow-shell workspace-shell">
@@ -437,6 +421,13 @@ export default function WorkspacePreview({
                 >
                   <Icon name={item.icon} />
                   <span>{item.name}</span>
+                  {!downloads.get(item.id)?.action && (
+                    <small>
+                      {downloads.get(item.id)?.failed
+                        ? "Unavailable"
+                        : "Loading…"}
+                    </small>
+                  )}
                   {active === item.id && !reviewing && (
                     <span className="workspace-active-dot" />
                   )}
@@ -511,12 +502,12 @@ export default function WorkspacePreview({
             <section
               className="workspace-canvas"
               onDragOver={
-                active === "merge" && !reviewing
+                action?.control === "import" && !reviewing
                   ? (event) => event.preventDefault()
                   : undefined
               }
               onDrop={
-                active === "merge" && !reviewing
+                action?.control === "import" && !reviewing
                   ? (event) => {
                       event.preventDefault();
                       void importFiles(Array.from(event.dataTransfer.files));
@@ -600,7 +591,7 @@ export default function WorkspacePreview({
                   <p>Pages are added in file order.</p>
                   <button
                     className="flow-text-button"
-                    disabled={importing}
+                    disabled={importing || !action}
                     onClick={() => fileInput.current?.click()}
                   >
                     Choose PDF files
@@ -646,16 +637,14 @@ export default function WorkspacePreview({
                     {pages.map((page, index) => (
                       <div className="workspace-page-item" key={page.id}>
                         <button
-                          className={`workspace-page${selection.includes(page.id) ? " is-selected" : ""}`}
+                          className={`workspace-page${selectionSet.has(page.id) ? " is-selected" : ""}`}
                           disabled={importing}
-                          aria-pressed={selection.includes(page.id)}
+                          aria-pressed={selectionSet.has(page.id)}
                           aria-label={`Select page ${page.id}: ${page.title}`}
                           onClick={() => togglePage(page.id)}
                         >
                           <span className="workspace-page-check">
-                            {selection.includes(page.id) && (
-                              <Icon name="check" />
-                            )}
+                            {selectionSet.has(page.id) && <Icon name="check" />}
                           </span>
                           <div
                             className="sample-paper-frame"
@@ -737,6 +726,20 @@ export default function WorkspacePreview({
                     </div>
                   </dl>
                 </>
+              ) : !action ? (
+                downloads.get(active)?.failed ? (
+                  <>
+                    <p role="alert">Could not load {tool.name}.</p>
+                    <button
+                      className="flow-button"
+                      onClick={() => downloadTool(active, true)}
+                    >
+                      Try again
+                    </button>
+                  </>
+                ) : (
+                  <p role="status">Loading {tool.name}…</p>
+                )
               ) : (
                 <>
                   <p>{action.description ?? tool.detail}</p>
@@ -849,7 +852,7 @@ export default function WorkspacePreview({
                     <div className="workspace-reorder-controls">
                       <button
                         className="flow-button flow-button-secondary"
-                        disabled={pageIndex <= 0}
+                        disabled={importing || pageIndex <= 0}
                         onClick={() => applyAction(-1)}
                       >
                         Move earlier
@@ -857,7 +860,9 @@ export default function WorkspacePreview({
                       <button
                         className="flow-button flow-button-secondary"
                         disabled={
-                          pageIndex < 0 || pageIndex === pages.length - 1
+                          importing ||
+                          pageIndex < 0 ||
+                          pageIndex === pages.length - 1
                         }
                         onClick={() => applyAction(1)}
                       >

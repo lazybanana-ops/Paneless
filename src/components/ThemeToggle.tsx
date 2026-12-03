@@ -47,7 +47,10 @@ export function ThemeToggle() {
           setTheme(nextTheme);
         };
 
-        if (viewTransitionDocument.startViewTransition) {
+        if (
+          viewTransitionDocument.startViewTransition &&
+          !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
           viewTransitionDocument.startViewTransition(update);
         } else {
           update();

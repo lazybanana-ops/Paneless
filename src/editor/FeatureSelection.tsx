@@ -173,7 +173,6 @@ export function FeatureSelection() {
                 disabled={!selected.length}
                 onClick={() => {
                   const href = workspaceHref(group, selected);
-                  sessionStorage.setItem("workspace-loading", "1");
                   window.history.pushState(null, "", href);
                   window.dispatchEvent(new PopStateEvent("popstate"));
                 }}

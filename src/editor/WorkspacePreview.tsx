@@ -43,9 +43,10 @@ const appendixPages: SamplePage[] = [
 
 function Paper({ page }: { page: SamplePage }) {
   const template = page.template ?? page.id;
+  const paperStyle = { transform: `rotate(${page.rotation}deg)` };
   if (!template)
     return (
-      <div className="sample-paper">
+      <div className="sample-paper" style={paperStyle}>
         {page.mark && (
           <div className="sample-mark" data-style={page.style}>
             {page.mark}
@@ -56,7 +57,7 @@ function Paper({ page }: { page: SamplePage }) {
   return (
     <div
       className={`sample-paper sample-paper-${template === 1 ? "cover" : "body"}`}
-      style={{ transform: `rotate(${page.rotation}deg)` }}
+      style={paperStyle}
       aria-hidden="true"
     >
       <div className="sample-paper-top">
@@ -188,7 +189,7 @@ export default function WorkspacePreview({
   const selected = pages.filter((page) => selection.includes(page.id));
   const appendixAdded = pages.some((page) => page.merged);
   const [entries, setEntries] = useState<Record<string, string>>({});
-  const fieldKey = active + "/" + option;
+  const fieldKey = active === "search" ? active : active + "/" + option;
   const examples: Record<string, string> = {
     Name: "Alex Morgan",
     Date: "12 December 2026",

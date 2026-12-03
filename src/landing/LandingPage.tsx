@@ -15,11 +15,11 @@ export function LandingPage({ section = "" }: { section?: string }) {
   useEffect(() => {
     if (section) {
       document.getElementById(section)?.scrollIntoView({
-        behavior: "smooth",
+        behavior: "auto",
         block: "start",
       });
     } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [section]);
   return (

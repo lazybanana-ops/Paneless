@@ -33,12 +33,9 @@ function WorkspaceLoading({ name }: { name: string }) {
 
 function App() {
   const [route, setRoute] = useState(window.location.hash);
-  const [workspaceLoading, setWorkspaceLoading] = useState(
-    () => sessionStorage.getItem("workspace-loading") === "1",
-  );
+  const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const loadingTimer = useRef<number | undefined>(undefined);
   const startWorkspaceLoading = () => {
-    sessionStorage.removeItem("workspace-loading");
     setWorkspaceLoading(true);
     window.clearTimeout(loadingTimer.current);
     loadingTimer.current = window.setTimeout(
@@ -71,7 +68,8 @@ function App() {
   const routePath = route.split("?")[0];
   useEffect(() => {
     if (routePath === "#tools" || routePath.startsWith("#workspace/")) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
     }
   }, [routePath]);
   if (route === "#merge" || route === "#reorder") {

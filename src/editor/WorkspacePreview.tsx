@@ -1,7 +1,15 @@
-import { previewOptions, settingLabels } from "./previewOptions";
-import sampleImage from "../assets/Logo.png";
-import { useEffect, useRef, useState } from "react";
-import { Button, Checkbox } from "../components/MaterialControls";
+import { downloadTool, prepareTools, useToolDownloads } from "./toolDownloads";
+import { WorkspaceLoading } from "./WorkspaceLoading";
+import sampleImage from "../assets/logo-small.png";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useWorkspaceDocument,
+  usePdfImport,
+  type WorkspacePage,
+  type Output,
+} from "./useWorkspaceDocument";
+import { Checkbox } from "../components/Checkbox";
+import { FeatureSelection } from "./FeatureSelection";
 import { Brand } from "../components/Brand";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Icon } from "../landing/Icon";
@@ -15,20 +23,27 @@ import {
 import "./feature-selection.css";
 import "./workspace-preview.css";
 
-type SamplePage = {
-  id: number;
-  title: string;
-  rotation: number;
-  mark?: string;
-  template?: number;
-  size?: string;
-  source?: string;
-  style?: string;
-  merged?: boolean;
-};
-type Output = { name: string; pages: number[]; summary?: string };
-type Snapshot = { pages: SamplePage[]; outputs: Output[]; selection: number[] };
-const originalPages: SamplePage[] = [
+const MergedDownload = lazy(() =>
+  import("../merge/MergedDownload").then((module) => ({
+    default: module.MergedDownload,
+  })),
+);
+
+const PdfThumbnail = lazy(() =>
+  import("../reorder/PagePreview").then((module) => ({
+    default: module.PagePreview,
+  })),
+);
+const importedActions: ToolId[] = [
+  "merge",
+  "split",
+  "delete",
+  "reorder",
+  "rotate",
+  "extract",
+  "duplicate",
+];
+const originalPages: WorkspacePage[] = [
   "Project proposal",
   "The brief",
   "Scope of work",
@@ -36,12 +51,17 @@ const originalPages: SamplePage[] = [
   "Investment",
   "Next steps",
 ].map((title, index) => ({ id: index + 1, title, rotation: 0 }));
-const appendixPages: SamplePage[] = [
-  { id: 7, title: "References", rotation: 0 },
-  { id: 8, title: "Project notes", rotation: 0 },
-];
-
-function Paper({ page }: { page: SamplePage }) {
+function Paper({ page }: { page: WorkspacePage }) {
+  if (page.pdf && page.pageIndex !== undefined)
+    return (
+      <Suspense fallback={<span>Loading page…</span>}>
+        <PdfThumbnail
+          document={page.pdf.document}
+          page={page.pageIndex}
+          rotation={page.rotation}
+        />
+      </Suspense>
+    );
   const template = page.template ?? page.id;
   const paperStyle = { transform: `rotate(${page.rotation}deg)` };
   if (!template)
@@ -154,71 +174,67 @@ export default function WorkspacePreview({
   group,
   query,
   onRouteChange,
-  onReady,
 }: {
   group: WorkspaceGroup;
   query: string;
   onRouteChange: (href: string) => void;
-  onReady: () => void;
 }) {
-  const enabled = selectedTools(group, query);
+  const enabled = useMemo(() => selectedTools(group, query), [group, query]);
+  const downloads = useToolDownloads();
+  useEffect(() => {
+    prepareTools(enabled);
+  }, [enabled]);
   const [preferredTool, setPreferredTool] = useState<ToolId>(enabled[0]);
-  const active = enabled.includes(preferredTool) ? preferredTool : enabled[0];
+  const active = enabled.includes(preferredTool)
+    ? preferredTool
+    : (enabled[0] ?? group.defaults[0]);
   const [configuring, setConfiguring] = useState(false);
-  const [pages, setPages] = useState<SamplePage[]>(originalPages);
-  const [selection, setSelection] = useState<number[]>([]);
-  const [history, setHistory] = useState<Snapshot[]>([]);
-  const [outputs, setOutputs] = useState<Output[]>([]);
+  const samples = useWorkspaceDocument(originalPages);
+  const imported = useWorkspaceDocument([]);
+  const live =
+    active === "merge" ||
+    (imported.pages.length > 0 && importedActions.includes(active));
+  const {
+    pages,
+    setPages,
+    selection,
+    setSelection,
+    history,
+    setHistory,
+    outputs,
+    setOutputs,
+    message,
+    setMessage,
+  } = live ? imported : samples;
+  const {
+    importFiles,
+    importing,
+    error: importError,
+    release,
+  } = usePdfImport(imported);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [reviewing, setReviewing] = useState(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (reviewing) reviewHeading.current?.focus();
   }, [reviewing]);
-  const [message, setMessage] = useState(
-    "Choose an action, then select the pages you want to work with.",
-  );
   const [settings, setSettings] = useState<Record<string, string>>({});
-  const option = settings[active] ?? previewOptions[active]?.[0] ?? "";
-  const [format, setFormat] = useState("PNG");
-  const [compression, setCompression] = useState("Balanced");
+  const action = downloads.get(active)?.action;
+  const option = settings[active] ?? action?.defaultOption ?? action?.options?.[0] ?? "";
   const tools = groupTools(group);
   const tool = getTool(active)!;
-  useEffect(() => {
-    onReady();
-  }, [onReady]);
   const selected = pages.filter((page) => selection.includes(page.id));
-  const appendixAdded = pages.some((page) => page.merged);
+  const sourceCount = new Set(pages.map((page) => page.pdf)).size;
+  const documentName = live
+    ? (pages[0]?.source?.replace(/\.pdf$/i, "") ?? "Merge PDFs")
+    : "Studio proposal";
+  const canReview =
+    pages.length > 0 && !importing && (active !== "merge" || sourceCount >= 2);
   const [entries, setEntries] = useState<Record<string, string>>({});
   const fieldKey = active === "search" ? active : active + "/" + option;
-  const examples: Record<string, string> = {
-    Name: "Alex Morgan",
-    Date: "12 December 2026",
-    Address: "18 Studio Lane",
-    Title: "Studio proposal",
-    Author: "Form & Field",
-    Subject: "Workspace design",
-    Text: "For review",
-    Note: "Confirm with studio",
-    Header: "Studio proposal",
-    Footer: "Form & Field",
-    Watermark: "Draft",
-    Bookmark: "Project overview",
-  };
-  const initialEntry = active === "search" ? "proposal" : examples[option];
+  const initialEntry = action?.entries?.[option];
   const entry = entries[fieldKey] ?? initialEntry ?? "";
-  const cleanupPages = pages.filter((page, index) =>
-    option === "Blank pages"
-      ? page.template === 0 && !page.mark
-      : pages
-          .slice(0, index)
-          .some(
-            (other) =>
-              (other.template ?? other.id) === (page.template ?? page.id) &&
-              other.mark === page.mark &&
-              other.size === page.size &&
-              other.rotation === page.rotation,
-          ),
-  );
+  const cleanupPages = action?.matches?.(pages, option) ?? [];
   const pageIndex =
     selection.length === 1
       ? pages.findIndex((page) => page.id === selection[0])
@@ -226,14 +242,18 @@ export default function WorkspacePreview({
   const splitPoints = pages.flatMap((page, index) =>
     selection.includes(page.id) && index < pages.length - 1 ? [index + 1] : [],
   );
-  const result: Output[] = outputs.length
-    ? outputs
-    : [
-        {
-          name: "Studio proposal-edited.pdf",
-          pages: pages.map((page) => page.id),
-        },
-      ];
+  const result: Output[] =
+    outputs.length && active !== "merge"
+      ? outputs
+      : [
+          {
+            name: live ? "merged.pdf" : "Studio proposal-edited.pdf",
+            pages: pages.map((page) => page.id),
+          },
+        ];
+  const reviewPages = reviewing
+    ? new Map(pages.map((page) => [page.id, page]))
+    : undefined;
 
   function checkpoint() {
     setHistory((current) => [...current, { pages, outputs, selection }]);
@@ -245,8 +265,23 @@ export default function WorkspacePreview({
       : tools
           .filter((item) => enabled.includes(item.id) || item.id === id)
           .map((item) => item.id);
-    if (!next.length) return;
-    setPreferredTool(next.includes(active) ? active : next[0]);
+    prepareTools(next);
+    if (!next.includes(id)) {
+      setSettings((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([key]) => key !== id),
+        ),
+      );
+      setEntries((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(
+            ([key]) => key !== id && !key.startsWith(id + "/"),
+          ),
+        ),
+      );
+    }
+    setReviewing(false);
+    if (next.length) setPreferredTool(next.includes(active) ? active : next[0]);
     onRouteChange(workspaceHref(group, next));
   }
   function togglePage(id: number) {
@@ -259,272 +294,83 @@ export default function WorkspacePreview({
   function undo() {
     const previous = history.at(-1);
     if (!previous) return;
+    if (previous.importBatch) release(previous.importBatch);
     setPages(previous.pages);
     setOutputs(previous.outputs);
     setSelection(previous.selection);
     setHistory((current) => current.slice(0, -1));
-    setMessage("Last preview change undone");
+    setMessage(live ? "Last change undone." : "Last preview change undone");
   }
-  function applyAction() {
-    if (active === "search") {
-      const matches = pages.filter((page) =>
-        option === "Match case"
-          ? page.title.includes(entry)
-          : page.title.toLowerCase().includes(entry.toLowerCase()),
-      );
-      setSelection(matches.map((page) => page.id));
-      setMessage(
-        matches.length
-          ? `Found “${entry}” on ${matches.length} sample page(s)`
-          : `No page titles contain “${entry}”`,
-      );
-      return;
-    }
-    checkpoint();
-    let nextId = Math.max(...pages.map((page) => page.id)) + 1;
-    if (previewOptions[active]) {
-      if (active === "duplicate") {
-        const copies = option === "Two copies" ? 2 : 1;
-        setPages(
-          pages.flatMap((page) =>
-            selection.includes(page.id)
-              ? [
-                  page,
-                  ...Array.from({ length: copies }, () => ({
-                    ...page,
-                    template: page.template ?? page.id,
-                    id: nextId++,
-                  })),
-                ]
-              : [page],
-          ),
-        );
-      } else if (active === "blank" || active === "insert") {
-        const next = [...pages];
-        const blank = active === "blank";
-        const position =
-          pageIndex < 0
-            ? pages.length
-            : pageIndex + Number(option !== "Before selected page");
-        next.splice(position, 0, {
-          id: nextId,
-          title: blank ? "Blank page" : "References",
-          rotation: 0,
-          template: blank ? 0 : 7,
-          size: blank ? option : undefined,
-          source: blank ? undefined : "Project notes.pdf",
-        });
-        setPages(next);
-        setSelection([nextId]);
-      } else if (active === "cleanup") {
-        const removed = new Set(cleanupPages.map((page) => page.id));
-        setPages(pages.filter((page) => !removed.has(page.id)));
-        setSelection(selection.filter((id) => !removed.has(id)));
-      } else if (["password", "metadata", "ocr", "compare"].includes(active)) {
-        const summaries: Record<string, string> = {
-          password:
-            option === "Add password"
-              ? "Sample access · Password required"
-              : "Sample access · Open access",
-          metadata: `${option} · ${entry}`,
-          ocr: `${option} OCR sample · ${selected.map((page) => page.title).join(" / ")}`,
-          compare:
-            option === "Project notes.pdf"
-              ? `Page count · ${pages.length} in the proposal, 2 in Project notes.pdf`
-              : "Page 4 · Schedule revised from four weeks to six",
-        };
-        setOutputs([
-          {
-            name: "Studio proposal.pdf",
-            pages: pages.map((page) => page.id),
-            summary: summaries[active],
-          },
-        ]);
-        setReviewing(true);
-      } else {
-        const marks: Record<string, string> = {
-          Signature: "Alex Morgan",
-          Initials: "AM",
-          Image: "Studio image",
-          Shape: "Rectangle",
-          Highlight: "Highlighted passage",
-          Drawing: "Freehand stroke",
-        };
-        setPages(
-          pages.map((page) => {
-            if (!selection.includes(page.id)) return page;
-            if (active === "crop") return { ...page, size: option };
-            if (active === "replace")
-              return {
-                ...page,
-                title: option,
-                template: option === "References" ? 7 : 8,
-                source: "Project notes.pdf",
-                mark: undefined,
-              };
-            return {
-              ...page,
-              style: option,
-              mark:
-                active === "forms"
-                  ? `${option} · ${entry}`
-                  : entry || marks[option] || option,
-            };
-          }),
-        );
-      }
-      setMessage(`${tool.name} · ${option} preview`);
-    } else if (active === "merge") {
-      setPages([
-        ...pages,
-        ...appendixPages.map((page) => ({
-          ...page,
-          id: nextId++,
-          template: page.id,
-          merged: true,
-          source: "Project notes.pdf",
-        })),
-      ]);
-      setMessage("Added 2 pages from Project notes.pdf to the sample document");
-    } else if (active === "delete") {
-      setPages(pages.filter((page) => !selection.includes(page.id)));
-      setSelection([]);
-      setMessage(
-        `Removed ${selection.length} sample ${selection.length === 1 ? "page" : "pages"}. You can undo this change.`,
-      );
-    } else if (active === "rotate") {
-      setPages(
-        pages.map((page) =>
-          selection.includes(page.id)
-            ? { ...page, rotation: (page.rotation + 90) % 360 }
-            : page,
-        ),
-      );
-      setMessage(
-        `Rotated ${selection.length} selected ${selection.length === 1 ? "page" : "pages"}`,
-      );
-    } else if (active === "split") {
-      const boundaries = [0, ...splitPoints, pages.length];
-      setOutputs(
-        boundaries.slice(1).map((end, index) => ({
-          name: `Studio proposal-part-${index + 1}.pdf`,
-          pages: pages.slice(boundaries[index], end).map((page) => page.id),
-        })),
-      );
-      setMessage(
-        `Prepared a preview of ${boundaries.length - 1} separate PDFs`,
-      );
-      setReviewing(true);
-    } else if (active === "extract") {
-      setOutputs([
-        {
-          name: "Studio proposal-selected.pdf",
-          pages: selected.map((page) => page.id),
-        },
-      ]);
-      setMessage(
-        `Prepared ${selection.length} selected pages as a separate PDF preview`,
-      );
-      setReviewing(true);
-    } else if (["page-numbers", "fill-sign", "redact"].includes(active)) {
-      setPages(
-        pages.map((page, index) =>
-          selection.includes(page.id)
-            ? {
-                ...page,
-                style: undefined,
-                mark:
-                  active === "redact"
-                    ? "Redacted"
-                    : active === "fill-sign"
-                      ? "Alex Morgan · sample signature"
-                      : `Page ${index + 1}`,
-              }
-            : page,
-        ),
-      );
-      setMessage(
-        "Sample appearance updated. No real document has been edited.",
-      );
-    } else {
-      setOutputs(
-        active === "pdf-to-images"
-          ? selected.map((page) => ({
-              name: `Studio proposal-page-${page.id}.${format.toLowerCase()}`,
-              pages: [page.id],
-            }))
-          : [
-              {
-                name:
-                  active === "compress"
-                    ? "Studio proposal-compressed.pdf"
-                    : "Studio images.pdf",
-                pages: pages.map((page) => page.id),
-              },
-            ],
-      );
-      setMessage(
-        active === "compress"
-          ? `${compression} compression selected. File size will be available when processing is connected.`
-          : "Output names shown for preview only",
-      );
+  function applyAction(direction = 0) {
+    if (!action?.apply) return;
+    const change = action.apply({
+      pages,
+      selected,
+      selection,
+      option,
+      entry,
+      documentName,
+      pageIndex,
+      splitPoints,
+      cleanupPages,
+      direction,
+    });
+    if (change.pages || change.outputs) checkpoint();
+    if (change.pages) setPages(change.pages);
+    if (change.selection) setSelection(change.selection);
+    if (change.outputs) {
+      setOutputs(change.outputs);
       setReviewing(true);
     }
-  }
-  function movePage(direction: number) {
-    if (
-      pageIndex < 0 ||
-      pageIndex + direction < 0 ||
-      pageIndex + direction >= pages.length
-    )
-      return;
-    checkpoint();
-    const next = [...pages];
-    [next[pageIndex], next[pageIndex + direction]] = [
-      next[pageIndex + direction],
-      next[pageIndex],
-    ];
-    setPages(next);
     setMessage(
-      `Original page ${selection[0]} moved to position ${pageIndex + direction + 1}`,
+      change.message ?? tool.name + " · " + option + (live ? "" : " preview"),
     );
   }
-  const needsSelection = ![
-    "merge",
-    "compress",
-    "images-to-pdf",
-    "blank",
-    "search",
-    "compare",
-    "metadata",
-    "password",
-    "cleanup",
-  ].includes(active);
+  const needsSelection = action?.needsSelection !== false;
   const actionDisabled =
     (needsSelection && !selection.length) ||
     (initialEntry !== undefined && !entry.trim()) ||
     (active === "insert" && selection.length !== 1) ||
     (active === "cleanup" &&
       (!cleanupPages.length || cleanupPages.length === pages.length)) ||
-    (active === "merge" && appendixAdded) ||
     (active === "delete" && selection.length === pages.length) ||
     (active === "split" && !splitPoints.length);
   const actionLabel =
-    active === "merge"
-      ? appendixAdded
-        ? "Sample PDF added"
-        : "Add sample PDF"
-      : active === "delete"
-        ? "Delete selected pages"
-        : active === "rotate"
-          ? "Rotate 90°"
-          : active === "split"
-            ? "Preview split"
-            : active === "extract"
-              ? "Preview extracted PDF"
-              : ["page-numbers", "fill-sign", "redact"].includes(active)
-                ? "Apply to sample pages"
-                : "Preview result";
+    action?.control === "import"
+      ? importing
+        ? "Reading PDFs…"
+        : pages.length
+          ? "Add more PDFs"
+          : "Choose PDFs"
+      : (action?.label ?? "Preview result");
+
+  if (!enabled.length) return <FeatureSelection initialGroupId={group.id} />;
+
+  const waiting = enabled.filter((id) => !downloads.get(id)?.action);
+  if (waiting.length || !action) {
+    const ready = enabled.filter((id) => downloads.get(id)?.action);
+    const failed = waiting.filter((id) => downloads.get(id)?.failed);
+    const nextTool = getTool(failed[0] ?? waiting[0])?.name ?? tool.name;
+    return (
+      <WorkspaceLoading
+        title={
+          failed.length ? "Could not load " + nextTool : "Loading " + nextTool
+        }
+        detail={
+          failed.length ? "Check your connection and try again." : undefined
+        }
+        completed={enabled.length - waiting.length}
+        total={enabled.length}
+        retry={
+          failed.length
+            ? () => failed.forEach((id) => downloadTool(id, true))
+            : undefined
+        }
+        back={workspaceHref(group, ready)}
+        backLabel={ready.length ? "Continue with ready tools" : "Change tools"}
+      />
+    );
+  }
 
   return (
     <div className="flow-shell workspace-shell">
@@ -562,8 +408,12 @@ export default function WorkspacePreview({
         </li>
       </ol>
       <div className="workspace-preview-banner">
-        <span>Design preview</span>
-        <p>Explore with sample pages · no files are uploaded or downloaded</p>
+        <span>{live ? "Local workspace" : "Design preview"}</span>
+        <p>
+          {live
+            ? "Your PDFs are processed on this device."
+            : "Explore with sample pages · no files are uploaded or downloaded"}
+        </p>
       </div>
       <div className="workspace-layout">
         <aside className="workspace-sidebar" aria-label="Workspace tools">
@@ -578,6 +428,7 @@ export default function WorkspacePreview({
               .map((item) => (
                 <button
                   key={item.id}
+                  disabled={importing}
                   aria-pressed={active === item.id && !reviewing}
                   onClick={() => {
                     setPreferredTool(item.id);
@@ -607,19 +458,15 @@ export default function WorkspacePreview({
               className="workspace-tool-settings"
             >
               <legend className="sr-only">Visible actions</legend>
-              <p>Keep at least one action</p>
               {tools.map((item) => (
                 <Checkbox
                   key={item.id}
                   id={`enable-${item.id}`}
-                  ripple={false}
+
                   checked={enabled.includes(item.id)}
-                  disabled={enabled.length === 1 && enabled.includes(item.id)}
+                  disabled={importing}
                   onChange={() => toggleTool(item.id)}
                   label={item.name}
-                  className="flow-checkbox"
-                  containerProps={{ className: "flow-check-container" }}
-                  labelProps={{ className: "flow-check-label" }}
                 />
               ))}
             </fieldset>
@@ -635,29 +482,47 @@ export default function WorkspacePreview({
         <main className="workspace-main" id="workspace-main" tabIndex={-1}>
           <header className="workspace-document-heading">
             <div>
-              <p className="flow-eyebrow">Sample document</p>
+              <p className="flow-eyebrow">
+                {live ? "Your document" : "Sample document"}
+              </p>
               <h2>
-                Studio proposal<span>.pdf</span>
+                {documentName}
+                {(!live || pages.length > 0) && <span>.pdf</span>}
               </h2>
               <p>
                 {pages.length} pages <span aria-hidden="true">·</span>{" "}
-                {history.length
-                  ? `${history.length} preview ${history.length === 1 ? "change" : "changes"}`
-                  : "Ready to explore"}
+                {live
+                  ? `${sourceCount} ${sourceCount === 1 ? "PDF" : "PDFs"} imported`
+                  : history.length
+                    ? `${history.length} preview ${history.length === 1 ? "change" : "changes"}`
+                    : "Ready to explore"}
               </p>
             </div>
-            <Button
-              ripple={false}
+            <button
               className="flow-button"
+              disabled={!reviewing && !canReview}
               onClick={() => setReviewing(!reviewing)}
             >
               {reviewing ? "Back to pages" : "Review result"}
               <span aria-hidden="true">→</span>
-            </Button>
+            </button>
           </header>
           <div className="workspace-content">
             <section
               className="workspace-canvas"
+              onDragOver={
+                active === "merge" && !reviewing
+                  ? (event) => event.preventDefault()
+                  : undefined
+              }
+              onDrop={
+                active === "merge" && !reviewing
+                  ? (event) => {
+                      event.preventDefault();
+                      void importFiles(Array.from(event.dataTransfer.files));
+                    }
+                  : undefined
+              }
               aria-label={reviewing ? "Result preview" : "Document pages"}
             >
               {reviewing ? (
@@ -669,8 +534,9 @@ export default function WorkspacePreview({
                     </h3>
                   </div>
                   <p>
-                    {result.length} {result.length === 1 ? "file" : "files"} in
-                    this preview. Your original document would stay unchanged.
+                    {live
+                      ? "Download a new copy with the pages in the order shown."
+                      : `${result.length} ${result.length === 1 ? "file" : "files"} in this preview. Your original document would stay unchanged.`}
                   </p>
                   <ul>
                     {result.map((file) => (
@@ -685,32 +551,60 @@ export default function WorkspacePreview({
                             order{" "}
                             {file.pages
                               .map((id) => {
-                                const page = pages.find(
-                                  (item) => item.id === id,
-                                );
-                                const ref = page?.template ?? id;
+                                const page = reviewPages?.get(id);
+                                const ref =
+                                  page?.pageIndex !== undefined
+                                    ? page.pageIndex + 1
+                                    : (page?.template ?? id);
                                 return ref ? String(ref) : "blank";
                               })
                               .join(", ")}
                           </span>
+                          {live && (
+                            <Suspense
+                              fallback={
+                                <span role="status">Opening PDF download…</span>
+                              }
+                            >
+                              <MergedDownload
+                                pages={pages}
+                                ids={file.pages}
+                                name={file.name}
+                              />
+                            </Suspense>
+                          )}
                         </div>
                       </li>
                     ))}
                   </ul>
-                  <div className="workspace-review-note">
-                    <strong>Preview only</strong>
-                    <p>
-                      Download will be available when PDF processing is
-                      connected.
-                    </p>
-                  </div>
-                  <Button
-                    ripple={false}
+                  {!live && (
+                    <div className="workspace-review-note">
+                      <strong>Preview only</strong>
+                      <p>
+                        Download will be available when PDF processing is
+                        connected.
+                      </p>
+                    </div>
+                  )}
+                  <button
                     className="flow-button flow-button-secondary"
                     onClick={() => setReviewing(false)}
                   >
                     Continue editing
-                  </Button>
+                  </button>
+                </div>
+              ) : live && !pages.length ? (
+                <div className="workspace-import-empty">
+                  <Icon name="file" />
+                  <h3>Drop your PDFs here</h3>
+                  <p>Pages are added in file order.</p>
+                  <button
+                    className="flow-text-button"
+                    disabled={importing}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    Choose PDF files
+                  </button>
                 </div>
               ) : (
                 <>
@@ -718,6 +612,7 @@ export default function WorkspacePreview({
                     <label>
                       <input
                         type="checkbox"
+                        disabled={importing}
                         checked={selection.length === pages.length}
                         ref={(input) => {
                           if (input)
@@ -738,7 +633,10 @@ export default function WorkspacePreview({
                         : "Select all pages"}
                     </label>
                     <div>
-                      <button onClick={undo} disabled={!history.length}>
+                      <button
+                        onClick={undo}
+                        disabled={importing || !history.length}
+                      >
                         Undo
                       </button>
                       <span>{pages.length} pages</span>
@@ -749,6 +647,7 @@ export default function WorkspacePreview({
                       <div className="workspace-page-item" key={page.id}>
                         <button
                           className={`workspace-page${selection.includes(page.id) ? " is-selected" : ""}`}
+                          disabled={importing}
                           aria-pressed={selection.includes(page.id)}
                           aria-label={`Select page ${page.id}: ${page.title}`}
                           onClick={() => togglePage(page.id)}
@@ -775,17 +674,21 @@ export default function WorkspacePreview({
                         <div className="workspace-page-meta">
                           <span>
                             {index + 1}
-                            <span className="workspace-page-title">
+                            <span
+                              className="workspace-page-title"
+                              data-imported={page.pdf ? true : undefined}
+                              title={page.title}
+                            >
                               {page.title}
                             </span>
                           </span>
                           <span title="Source page">
                             {page.template === 0
                               ? "Blank"
-                              : `p. ${page.template ?? page.id}`}
+                              : `p. ${page.pageIndex !== undefined ? page.pageIndex + 1 : (page.template ?? page.id)}`}
                           </span>
                         </div>
-                        {page.source && (
+                        {page.source && !page.pdf && (
                           <span className="workspace-page-source">
                             {page.source}
                           </span>
@@ -836,46 +739,53 @@ export default function WorkspacePreview({
                 </>
               ) : (
                 <>
-                  <p>
-                    {active === "split"
-                      ? "Select the last page of each part. A new PDF starts after each selected page."
-                      : active === "reorder"
-                        ? "Select one page, then move it earlier or later in the document."
-                        : tool.detail}
-                  </p>
-                  {active === "merge" ? (
+                  <p>{action.description ?? tool.detail}</p>
+                  {action.control === "import" ? (
                     <div className="workspace-merge-source">
                       <Icon name="file" />
-                      <strong>Project notes.pdf</strong>
-                      <span>2 sample pages · added at the end</span>
-                      <div className="workspace-mini-pages">
-                        <span>7</span>
-                        <span>8</span>
-                      </div>
+                      <strong>
+                        {pages.length
+                          ? `${sourceCount} ${sourceCount === 1 ? "PDF" : "PDFs"} added`
+                          : "Choose your documents"}
+                      </strong>
+                      <span>
+                        {sourceCount < 2
+                          ? "Add at least two PDFs to merge."
+                          : "New pages are added at the end."}
+                      </span>
+                      <input
+                        hidden
+                        ref={fileInput}
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        multiple
+                        disabled={importing}
+                        onChange={(event) => {
+                          void importFiles(
+                            Array.from(event.target.files ?? []),
+                          );
+                          event.target.value = "";
+                        }}
+                      />
                     </div>
                   ) : active === "compress" ? (
                     <fieldset className="workspace-options">
                       <legend>Compression level</legend>
-                      {["Smallest file", "Balanced", "Best quality"].map(
-                        (value) => (
-                          <label key={value}>
-                            <input
-                              type="radio"
-                              name="compression"
-                              checked={compression === value}
-                              onChange={() => setCompression(value)}
-                            />
-                            {value}
-                          </label>
-                        ),
-                      )}
+                      {action.options?.map((value) => (
+                        <label key={value}>
+                          <input
+                            type="radio"
+                            name="compression"
+                            checked={option === value}
+                            onChange={() =>
+                              setSettings({ ...settings, [active]: value })
+                            }
+                          />
+                          {value}
+                        </label>
+                      ))}
                       <p>Size estimates appear after processing.</p>
                     </fieldset>
-                  ) : active === "images-to-pdf" ? (
-                    <div className="workspace-action-note">
-                      For this preview, the six sample pages represent your
-                      selected images, one per page.
-                    </div>
                   ) : needsSelection ? (
                     <div className="workspace-selection-summary">
                       <span>Selected pages</span>
@@ -891,16 +801,16 @@ export default function WorkspacePreview({
                       </p>
                     </div>
                   ) : null}
-                  {previewOptions[active] && (
+                  {action.options && active !== "compress" && (
                     <label className="workspace-format">
-                      {settingLabels[active]}
+                      {action.setting}
                       <select
                         value={option}
                         onChange={(e) =>
                           setSettings({ ...settings, [active]: e.target.value })
                         }
                       >
-                        {previewOptions[active].map((value) => (
+                        {action.options.map((value) => (
                           <option key={value}>{value}</option>
                         ))}
                       </select>
@@ -908,9 +818,7 @@ export default function WorkspacePreview({
                   )}
                   {initialEntry !== undefined && (
                     <label className="workspace-format">
-                      {active === "search"
-                        ? "Search sample page titles"
-                        : option + " text"}
+                      {action.entryLabel ?? option + " text"}
                       <input
                         value={entry}
                         onChange={(e) =>
@@ -929,79 +837,63 @@ export default function WorkspacePreview({
                         : "No matches. Add a blank page or duplicate a page to try cleanup."}
                     </p>
                   )}
-                  {active === "insert" && (
-                    <p>Select one page for the insertion point.</p>
-                  )}
-                  {active === "pdf-to-images" && (
-                    <label className="workspace-format">
-                      Image format
-                      <select
-                        value={format}
-                        onChange={(event) => setFormat(event.target.value)}
-                      >
-                        <option>PNG</option>
-                        <option>JPG</option>
-                      </select>
-                    </label>
-                  )}
-                  {active === "redact" && (
-                    <p className="workspace-action-note">
-                      Sample visual only. This preview does not remove document
-                      data.
-                    </p>
-                  )}
-                  {active === "fill-sign" && (
-                    <p className="workspace-action-note">
-                      Try a sample signature from Alex Morgan on the selected
-                      pages.
-                    </p>
+                  {action.note && (
+                    <p className="workspace-action-note">{action.note}</p>
                   )}
                   {active === "delete" && selection.length === pages.length && (
                     <p className="workspace-action-note">
                       Keep at least one page in your document.
                     </p>
                   )}
-                  {active === "reorder" ? (
+                  {action.control === "move" ? (
                     <div className="workspace-reorder-controls">
-                      <Button
-                        ripple={false}
+                      <button
                         className="flow-button flow-button-secondary"
                         disabled={pageIndex <= 0}
-                        onClick={() => movePage(-1)}
+                        onClick={() => applyAction(-1)}
                       >
                         Move earlier
-                      </Button>
-                      <Button
-                        ripple={false}
+                      </button>
+                      <button
                         className="flow-button flow-button-secondary"
                         disabled={
                           pageIndex < 0 || pageIndex === pages.length - 1
                         }
-                        onClick={() => movePage(1)}
+                        onClick={() => applyAction(1)}
                       >
                         Move later
-                      </Button>
+                      </button>
                     </div>
                   ) : (
-                    <Button
-                      ripple={false}
+                    <button
                       className={`flow-button${active === "delete" ? " flow-button-delete" : ""}`}
-                      disabled={actionDisabled}
-                      onClick={applyAction}
+                      disabled={importing || actionDisabled}
+                      onClick={
+                        active === "merge"
+                          ? () => fileInput.current?.click()
+                          : () => applyAction()
+                      }
                     >
                       {actionLabel}
-                    </Button>
+                    </button>
                   )}
                   <p className="workspace-action-footnote">
-                    Changes apply to this sample only
+                    {live
+                      ? "Your original files stay unchanged."
+                      : "Changes apply to this sample only"}
                   </p>
                 </>
               )}
             </aside>
           </div>
+          {live && importError && (
+            <p className="workspace-import-error" role="alert">
+              {importError}
+            </p>
+          )}
           <div className="workspace-status" role="status">
             <Icon name="check" />
-            <span>{message}</span>
+            <span>{importing ? "Reading PDFs on your device…" : message}</span>
           </div>
         </main>
       </div>

@@ -211,6 +211,40 @@
   background: var(--flow-bg);
   align-self: stretch;
 }
+.workspace-import-empty {
+  min-height: 280px;
+  height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+.workspace-import-empty .icon {
+  margin-bottom: 8px;
+  color: var(--flow-accent);
+}
+.workspace-import-empty p {
+  color: var(--flow-secondary);
+  font-size: 13px;
+}
+.workspace-import-error {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.workspace-document-heading h2 {
+  overflow-wrap: anywhere;
+}
+.sample-paper-frame .reorder-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.workspace-review li .flow-button {
+  margin-top: 12px;
+}
 .workspace-selection-bar {
   min-height: 56px;
   padding: 12px 20px;
@@ -816,6 +850,9 @@
   }
   .workspace-page-title {
     display: none;
+  }
+  .workspace-page-title[data-imported] {
+    display: inline;
   }
   .workspace-page-hint {
     padding: 0 16px 20px;

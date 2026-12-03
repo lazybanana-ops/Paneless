@@ -48,9 +48,6 @@ export function Privacy() {
             </li>
           ))}
         </ol>
-        <p className="landing-privacy-footnote">
-          The new workspace preview uses sample pages only
-        </p>
       </Card>
     </section>
   );

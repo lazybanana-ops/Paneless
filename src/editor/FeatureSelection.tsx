@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Button, Card, Checkbox } from "../components/MaterialControls";
+import { downloadTool, prepareTools, retainTools } from "./toolDownloads";
+import { useEffect, useState } from "react";
+import { Checkbox } from "../components/Checkbox";
 import { Brand } from "../components/Brand";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Icon } from "../landing/Icon";
@@ -13,11 +14,15 @@ import type { ToolId } from "./toolCatalog";
 import "./feature-selection.css";
 import "./workspace-preview.css";
 
-export function FeatureSelection() {
+export function FeatureSelection({
+  initialGroupId,
+}: { initialGroupId?: string } = {}) {
   const query = window.location.hash.split("?")[1] ?? "";
   const initialGroup =
     workspaceGroups.find(
-      (group) => group.id === new URLSearchParams(query).get("group"),
+      (group) =>
+        group.id ===
+        (initialGroupId ?? new URLSearchParams(query).get("group")),
     ) ?? workspaceGroups[0];
   const [group, setGroup] = useState(initialGroup);
   const [choices, setChoices] = useState<Record<string, ToolId[]>>({
@@ -27,13 +32,24 @@ export function FeatureSelection() {
   const selected = choices[group.id] ?? group.defaults;
   const tools = groupTools(group);
 
+  useEffect(() => {
+    retainTools(selected);
+  }, [selected]);
+
+  function choose(next: ToolId[]) {
+    retainTools(next);
+    for (const id of next) {
+      if (!selected.includes(id)) downloadTool(id);
+    }
+    setChoices((current) => ({ ...current, [group.id]: next }));
+  }
+
   function toggle(id: ToolId) {
-    setChoices((current) => ({
-      ...current,
-      [group.id]: selected.includes(id)
+    choose(
+      selected.includes(id)
         ? selected.filter((item) => item !== id)
         : [...selected, id],
-    }));
+    );
   }
 
   return (
@@ -97,11 +113,7 @@ export function FeatureSelection() {
               ))}
             </div>
           </section>
-          <Card
-            shadow={false}
-            className="flow-setup"
-            aria-labelledby="setup-heading"
-          >
+          <section className="flow-setup" aria-labelledby="setup-heading">
             <div className="flow-setup-heading">
               <span className="flow-group-icon">
                 <Icon name={group.icon} />
@@ -116,11 +128,9 @@ export function FeatureSelection() {
               <button
                 className="flow-text-button"
                 onClick={() =>
-                  setChoices({
-                    ...choices,
-                    [group.id]:
-                      selected.length === tools.length ? [] : [...group.tools],
-                  })
+                  choose(
+                    selected.length === tools.length ? [] : [...group.tools],
+                  )
                 }
               >
                 {selected.length === tools.length ? "Clear all" : "Select all"}
@@ -135,7 +145,7 @@ export function FeatureSelection() {
                 >
                   <Checkbox
                     id={`choose-${tool.id}`}
-                    ripple={false}
+
                     checked={selected.includes(tool.id)}
                     onChange={() => toggle(tool.id)}
                     label={
@@ -144,9 +154,6 @@ export function FeatureSelection() {
                         <small>{tool.description}</small>
                       </span>
                     }
-                    containerProps={{ className: "flow-check-container" }}
-                    labelProps={{ className: "flow-check-label" }}
-                    className="flow-checkbox"
                   />
                 </div>
               ))}
@@ -156,9 +163,11 @@ export function FeatureSelection() {
                 className="flow-text-button flow-show-more"
                 aria-expanded={showAllTools}
                 aria-controls="pdf-tool-options"
-                onClick={() => setShowAllTools(value => !value)}
+                onClick={() => setShowAllTools((value) => !value)}
               >
-                {showAllTools ? "Show fewer tools" : `View all ${tools.length} tools`}
+                {showAllTools
+                  ? "Show fewer tools"
+                  : `View all ${tools.length} tools`}
               </button>
             )}
             <div className="flow-setup-footer">
@@ -167,11 +176,11 @@ export function FeatureSelection() {
                   ? `${selected.length} ${selected.length === 1 ? "action" : "actions"} selected · change these anytime`
                   : "Choose at least one action to continue"}
               </p>
-              <Button
-                ripple={false}
+              <button
                 className="flow-button"
                 disabled={!selected.length}
                 onClick={() => {
+                  prepareTools(selected);
                   const href = workspaceHref(group, selected);
                   window.history.pushState(null, "", href);
                   window.dispatchEvent(new PopStateEvent("popstate"));
@@ -179,17 +188,22 @@ export function FeatureSelection() {
               >
                 Open {group.name.toLowerCase()}{" "}
                 <span aria-hidden="true">→</span>
-              </Button>
+              </button>
             </div>
-          </Card>
+          </section>
         </div>
         <aside className="flow-preview-note">
           <Icon name="file" />
           <p>
-            <strong>Try the new flow with a sample document</strong>
+            <strong>
+              {selected.includes("merge")
+                ? "Merge your own PDFs"
+                : "Try the new flow with a sample document"}
+            </strong>
             <span>
-              This design preview lets you explore the workspace. File
-              processing and downloads are not connected.
+              {selected.includes("merge")
+                ? "Choose files from your device, review their pages, and download one PDF."
+                : "Explore this workspace with sample pages."}
             </span>
           </p>
         </aside>

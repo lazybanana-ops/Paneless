@@ -21,10 +21,8 @@ export function Faq() {
           [
             "What can I use today?",
             <>
-              The new grouped workspace is an interactive design preview with
-              sample pages. For your own files, the existing{" "}
-              <a href="#tools/merge">merge</a> and{" "}
-              <a href="#tools/reorder">reorder</a> tools are available now.
+              You can <a href="#tools?group=pages&tools=merge">merge your PDFs</a> in Page edit or{" "}
+              <a href="#tools/reorder">reorder pages</a> in a single file. Other workspaces let you try the tools with sample pages.
             </>,
           ],
           [
@@ -33,7 +31,7 @@ export function Faq() {
           ],
           [
             "Are my documents uploaded?",
-            "The current merge and reorder tools process your documents locally in your browser. The workspace preview uses sample pages and does not read or upload your files.",
+            "The current merge and reorder tools process your documents locally in your browser.",
           ],
           [
             "Why do I choose my tools first?",

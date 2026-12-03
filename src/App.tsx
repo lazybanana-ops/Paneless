@@ -1,9 +1,27 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { EditorPlaceholder } from "./editor/EditorPlaceholder";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { WorkspaceLoading } from "./editor/WorkspaceLoading";
+import { retainTools } from "./editor/toolDownloads";
 import { workspaceGroups } from "./editor/workspaceCatalog";
 import { getTool } from "./editor/toolCatalog";
-import { LandingPage } from "./landing/LandingPage";
 import "./App.css";
+
+const LandingPage = lazy(() =>
+  import("./landing/LandingPage").then((module) => ({
+    default: module.LandingPage,
+  })),
+);
+const EditorPlaceholder = lazy(() =>
+  import("./editor/EditorPlaceholder").then((module) => ({
+    default: module.EditorPlaceholder,
+  })),
+);
 
 const MergePdf = lazy(() => import("./merge/MergeTool"));
 const ReorderPdf = lazy(() => import("./reorder/ReorderTool"));
@@ -14,47 +32,11 @@ const FeatureSelection = lazy(() =>
 );
 const WorkspacePreview = lazy(() => import("./editor/WorkspacePreview"));
 
-function WorkspaceLoading({ name }: { name: string }) {
-  return (
-    <main className="workspace-loading" role="status" aria-live="polite">
-      <div className="workspace-loading-sheet" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
-      <p>Preparing your workspace</p>
-      <span className="workspace-loading-detail">
-        Arranging sample pages for {name.toLowerCase()}
-      </span>
-    </main>
-  );
-}
-
-function App() {
+function Routes() {
   const [route, setRoute] = useState(window.location.hash);
-  const [workspaceLoading, setWorkspaceLoading] = useState(false);
-  const loadingTimer = useRef<number | undefined>(undefined);
-  const startWorkspaceLoading = () => {
-    setWorkspaceLoading(true);
-    window.clearTimeout(loadingTimer.current);
-    loadingTimer.current = window.setTimeout(
-      () => setWorkspaceLoading(false),
-      850,
-    );
-  };
-  const completeWorkspaceLoading = useCallback(() => {
-    setWorkspaceLoading(false);
-    window.clearTimeout(loadingTimer.current);
-  }, []);
   useEffect(() => {
     const updateRoute = () => {
       const nextRoute = window.location.hash;
-      if (nextRoute.startsWith("#workspace/")) {
-        startWorkspaceLoading();
-      } else {
-        setWorkspaceLoading(false);
-      }
       setRoute(nextRoute);
     };
     window.addEventListener("hashchange", updateRoute);
@@ -62,20 +44,39 @@ function App() {
     return () => {
       window.removeEventListener("hashchange", updateRoute);
       window.removeEventListener("popstate", updateRoute);
-      window.clearTimeout(loadingTimer.current);
     };
   }, []);
   const routePath = route.split("?")[0];
   useEffect(() => {
+    if (
+      routePath !== "#tools" &&
+      !workspaceGroups.some((group) => routePath === "#workspace/" + group.id)
+    )
+      retainTools([]);
+  }, [routePath]);
+  useEffect(() => {
     if (routePath === "#tools" || routePath.startsWith("#workspace/")) {
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      window.scrollTo({
+        top: 0,
+        behavior: reduceMotion ? "instant" : "smooth",
+      });
     }
   }, [routePath]);
   if (route === "#merge" || route === "#reorder") {
     return (
       <Suspense
-        fallback={<p className="page-container">Loading merge tool…</p>}
+        fallback={
+          <WorkspaceLoading
+            title={
+              route === "#reorder"
+                ? "Opening Reorder pages"
+                : "Opening Merge PDFs"
+            }
+          />
+        }
       >
         {route === "#reorder" ? <ReorderPdf /> : <MergePdf />}
       </Suspense>
@@ -98,13 +99,10 @@ function App() {
     (group) => group.id === route.match(/^#workspace\/([^?]+)/)?.[1],
   );
   if (workspace)
-    if (workspaceLoading)
-      return <WorkspaceLoading name={workspace.name} />;
-  if (workspace)
     return (
       <Suspense
         fallback={
-          <WorkspaceLoading name={workspace.name} />
+          <WorkspaceLoading title={"Opening " + workspace.name.toLowerCase()} />
         }
       >
         <WorkspacePreview
@@ -115,7 +113,6 @@ function App() {
             setRoute(href);
           }}
           query={route.split("?")[1] ?? ""}
-          onReady={completeWorkspaceLoading}
         />
       </Suspense>
     );
@@ -125,7 +122,7 @@ function App() {
     if (tool.id === "merge" || tool.id === "reorder") {
       return (
         <Suspense
-          fallback={<p className="page-container">Loading PDF editor…</p>}
+          fallback={<WorkspaceLoading title={"Opening " + tool.name} />}
         >
           {tool.id === "reorder" ? <ReorderPdf /> : <MergePdf />}
         </Suspense>
@@ -136,4 +133,33 @@ function App() {
   return <LandingPage section={route.slice(1)} />;
 }
 
-export default App;
+class RouteError extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <WorkspaceLoading
+        title="This page could not open"
+        detail="Check your connection and try again."
+        retry={() => window.location.reload()}
+      />
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+export default function App() {
+  return (
+    <RouteError>
+      <Suspense fallback={<WorkspaceLoading title="Opening Paneless" />}>
+        <Routes />
+      </Suspense>
+    </RouteError>
+  );
+}

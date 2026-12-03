@@ -39,10 +39,12 @@ export function PagePreview({
   document,
   page,
   large = false,
+  rotation = 0,
 }: {
   document: PDFDocumentProxy | null;
   page: number;
   large?: boolean;
+  rotation?: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState(false);
@@ -61,9 +63,13 @@ export function PagePreview({
           .getPage(page + 1)
           .then(async (pdfPage) => {
             if (disposed) return;
-            const original = pdfPage.getViewport({ scale: 1 });
+            const angle = (pdfPage.rotate + rotation) % 360;
+            const original = pdfPage.getViewport({ scale: 1, rotation: angle });
             const viewport = pdfPage.getViewport({
-              scale: (large ? 1400 : 440) / original.width,
+              scale: large
+                ? 1400 / original.width
+                : 600 / Math.max(original.width, original.height),
+              rotation: angle,
             });
             target.width = viewport.width;
             target.height = viewport.height;
@@ -82,7 +88,7 @@ export function PagePreview({
       observer.disconnect();
       render?.cancel();
     };
-  }, [document, page, large]);
+  }, [document, page, large, rotation]);
   return error ? (
     <p>Preview unavailable for page {page + 1}.</p>
   ) : (

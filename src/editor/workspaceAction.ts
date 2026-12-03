@@ -8,7 +8,6 @@ export type ActionContext = {
   entry: string;
   documentName: string;
   pageIndex: number;
-  splitPoints: number[];
   cleanupPages: WorkspacePage[];
   direction: number;
 };
@@ -31,6 +30,11 @@ export type WorkspaceAction = {
   defaultOption?: string;
   entries?: Record<string, string>;
   entryLabel?: string;
+  splitParts?: (
+    pages: WorkspacePage[],
+    name: string,
+    boundaries: number[],
+  ) => Output[];
   matches?: (pages: WorkspacePage[], option: string) => WorkspacePage[];
   apply?: (context: ActionContext) => ActionResult;
 };

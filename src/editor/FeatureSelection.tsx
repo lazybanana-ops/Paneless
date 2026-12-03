@@ -196,12 +196,14 @@ export function FeatureSelection({
           <Icon name="file" />
           <p>
             <strong>
-              {selected.includes("merge")
-                ? "Merge your own PDFs"
+              {selected.includes("merge") || selected.includes("split")
+                ? "Work with your own PDFs"
                 : "Try the new flow with a sample document"}
             </strong>
             <span>
-              {selected.includes("merge")
+              {selected.includes("split")
+                ? "Choose a PDF, mark where each part ends, and download the parts."
+                : selected.includes("merge")
                 ? "Choose files from your device, review their pages, and download one PDF."
                 : "Explore this workspace with sample pages."}
             </span>

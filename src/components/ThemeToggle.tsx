@@ -34,9 +34,24 @@ export function ThemeToggle() {
       aria-label={`Switch to ${nextTheme} mode`}
       title={`Switch to ${nextTheme} mode`}
       aria-pressed={dark}
-      onClick={() => {
-        applyTheme(nextTheme);
-        setTheme(nextTheme);
+      onClick={(event) => {
+        const root = document.documentElement;
+        root.style.setProperty("--theme-transition-x", `${event.clientX}px`);
+        root.style.setProperty("--theme-transition-y", `${event.clientY}px`);
+
+        const viewTransitionDocument = document as Document & {
+          startViewTransition?: (update: () => void) => unknown;
+        };
+        const update = () => {
+          applyTheme(nextTheme);
+          setTheme(nextTheme);
+        };
+
+        if (viewTransitionDocument.startViewTransition) {
+          viewTransitionDocument.startViewTransition(update);
+        } else {
+          update();
+        }
       }}
     >
       <Icon name={dark ? "sun" : "moon"} />

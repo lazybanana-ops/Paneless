@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Card } from "../components/MaterialControls";
 import { workspaceGroups, groupTools } from "../editor/workspaceCatalog";
 import { Icon } from "./Icon";
 
 export function Toolkit() {
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   return (
     <section
       className="landing-toolkit section page-container"
@@ -37,10 +39,23 @@ export function Toolkit() {
             <h3>{group.name}</h3>
             <p>{group.description}</p>
             <ul>
-              {groupTools(group).map((tool) => (
+              {groupTools(group)
+                .slice(0, expandedGroups.includes(group.id) ? undefined : 5)
+                .map((tool) => (
                 <li key={tool.id}>{tool.name}</li>
               ))}
             </ul>
+            {groupTools(group).length > 5 && (
+              <button
+                className="landing-tool-more"
+                aria-expanded={expandedGroups.includes(group.id)}
+                onClick={() => setExpandedGroups(current => current.includes(group.id)
+                  ? current.filter(id => id !== group.id)
+                  : [...current, group.id])}
+              >
+                {expandedGroups.includes(group.id) ? "Show fewer" : "View more"}
+              </button>
+            )}
             <a className="landing-text-link" href={`#tools?group=${group.id}`}>
               Explore {group.name.toLowerCase()}{" "}
               <span aria-hidden="true">→</span>

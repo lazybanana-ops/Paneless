@@ -11,6 +11,7 @@ import {
 } from "./workspaceCatalog";
 import type { ToolId } from "./toolCatalog";
 import "./feature-selection.css";
+import "./workspace-preview.css";
 
 export function FeatureSelection() {
   const query = window.location.hash.split("?")[1] ?? "";
@@ -22,16 +23,17 @@ export function FeatureSelection() {
   const [choices, setChoices] = useState<Record<string, ToolId[]>>({
     [initialGroup.id]: selectedTools(initialGroup, query),
   });
+  const [showAllTools, setShowAllTools] = useState(false);
   const selected = choices[group.id] ?? group.defaults;
   const tools = groupTools(group);
 
   function toggle(id: ToolId) {
-    setChoices({
-      ...choices,
+    setChoices((current) => ({
+      ...current,
       [group.id]: selected.includes(id)
         ? selected.filter((item) => item !== id)
         : [...selected, id],
-    });
+    }));
   }
 
   return (
@@ -46,7 +48,7 @@ export function FeatureSelection() {
       >
         Skip to content
       </a>
-      <header className="flow-header">
+      <header className="flow-header workspace-header">
         <Brand />
         <nav aria-label="Main navigation">
           <a href="#">Home</a>
@@ -56,23 +58,22 @@ export function FeatureSelection() {
         </nav>
         <ThemeToggle />
       </header>
+      <ol className="flow-steps workspace-flow-steps" aria-label="PDF workflow">
+        <li aria-current="step">
+          <span>1</span> Choose your tools
+        </li>
+        <li>
+          <span>2</span> Work with your pages
+        </li>
+        <li>
+          <span>3</span> Review your result
+        </li>
+      </ol>
       <main className="flow-picker" id="flow-main" tabIndex={-1}>
         <div className="flow-intro">
-          <p className="flow-eyebrow">Your PDF workspace</p>
-          <h1>A place for the task at hand</h1>
+          <h1>Choose your PDF tools</h1>
           <p>Choose a tool group, then keep just the actions you need.</p>
         </div>
-        <ol className="flow-steps" aria-label="Workspace setup">
-          <li aria-current="step">
-            <span>1</span> Choose your tools
-          </li>
-          <li>
-            <span>2</span> Work with your pages
-          </li>
-          <li>
-            <span>3</span> Review your result
-          </li>
-        </ol>
         <div className="flow-picker-grid">
           <section className="flow-groups" aria-labelledby="group-heading">
             <h2 id="group-heading">What are you working on?</h2>
@@ -95,9 +96,6 @@ export function FeatureSelection() {
                 </button>
               ))}
             </div>
-            <p className="flow-help">
-              <Icon name="check" /> Related actions, one workspace
-            </p>
           </section>
           <Card
             shadow={false}
@@ -110,7 +108,7 @@ export function FeatureSelection() {
               </span>
               <div>
                 <h2 id="setup-heading">{group.name}</h2>
-                <p>Make this workspace yours</p>
+                <p>{tools.length} available actions</p>
               </div>
             </div>
             <div className="flow-choice-heading">
@@ -128,9 +126,9 @@ export function FeatureSelection() {
                 {selected.length === tools.length ? "Clear all" : "Select all"}
               </button>
             </div>
-            <fieldset className="flow-tool-choices">
+            <fieldset className="flow-tool-choices" id="pdf-tool-options">
               <legend className="sr-only">Actions for {group.name}</legend>
-              {tools.map((tool) => (
+              {tools.slice(0, showAllTools ? undefined : 6).map((tool) => (
                 <div
                   className={`flow-choice${selected.includes(tool.id) ? " is-checked" : ""}`}
                   key={tool.id}
@@ -153,6 +151,16 @@ export function FeatureSelection() {
                 </div>
               ))}
             </fieldset>
+            {tools.length > 6 && (
+              <button
+                className="flow-text-button flow-show-more"
+                aria-expanded={showAllTools}
+                aria-controls="pdf-tool-options"
+                onClick={() => setShowAllTools(value => !value)}
+              >
+                {showAllTools ? "Show fewer tools" : `View all ${tools.length} tools`}
+              </button>
+            )}
             <div className="flow-setup-footer">
               <p aria-live="polite">
                 {selected.length
@@ -164,7 +172,10 @@ export function FeatureSelection() {
                 className="flow-button"
                 disabled={!selected.length}
                 onClick={() => {
-                  window.location.hash = workspaceHref(group, selected);
+                  const href = workspaceHref(group, selected);
+                  sessionStorage.setItem("workspace-loading", "1");
+                  window.history.pushState(null, "", href);
+                  window.dispatchEvent(new PopStateEvent("popstate"));
                 }}
               >
                 Open {group.name.toLowerCase()}{" "}

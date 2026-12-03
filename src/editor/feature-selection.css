@@ -1,7 +1,5 @@
 @reference "../index.css";
 @source "../../node_modules/@material-tailwind/react/theme/components/button";
-@source "../../node_modules/@material-tailwind/react/theme/components/checkbox";
-@source "../../node_modules/@material-tailwind/react/components/Checkbox";
 
 /* UI craft informed by unslop, Damir Sokolovsky (@heydamir), CC BY 4.0. */
 .flow-shell {
@@ -467,4 +465,30 @@
   .flow-steps li {
     flex-direction: column;
   }
+}
+
+.native-check-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  cursor: pointer;
+}
+.flow-check-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.flow-checkbox {
+  appearance: auto;
+  accent-color: var(--flow-accent);
+  cursor: pointer;
+}
+.workspace-format input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid var(--flow-line);
+  border-radius: 6px;
+  background: var(--flow-surface);
+  color: var(--flow-ink);
 }

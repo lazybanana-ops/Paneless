@@ -30,7 +30,7 @@ export async function writePagePlan({ files, pages }: PagePlan) {
       });
     } catch {
       throw new Error(
-        `Could not merge "${file.name}". Check that it is an unlocked, readable PDF.`,
+        `Could not copy pages from "${file.name}". Check that it is an unlocked, readable PDF.`,
       );
     }
   }

@@ -21,7 +21,8 @@ export function Faq() {
           [
             "What can I use today?",
             <>
-              You can <a href="#tools?group=pages&tools=merge">merge your PDFs</a> in Page edit or{" "}
+              You can <a href="#tools?group=pages&tools=merge">merge PDFs</a>,{" "}
+              <a href="#tools/split">split a PDF into parts</a>, or{" "}
               <a href="#tools/reorder">reorder pages</a> in a single file. Other workspaces let you try the tools with sample pages.
             </>,
           ],
@@ -31,7 +32,7 @@ export function Faq() {
           ],
           [
             "Are my documents uploaded?",
-            "The current merge and reorder tools process your documents locally in your browser.",
+            "The merge, split, and reorder tools process your documents locally in your browser.",
           ],
           [
             "Why do I choose my tools first?",

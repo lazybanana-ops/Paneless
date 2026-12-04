@@ -204,8 +204,10 @@ export default function WorkspacePreview({
     : (enabled[0] ?? group.defaults[0]);
   const [configuring, setConfiguring] = useState(false);
   const samples = useWorkspaceDocument(originalPages);
+  const splitting = active === "split";
   const live =
     active === "merge" ||
+    splitting ||
     (imported.pages.length > 0 && importedActions.includes(active));
   const {
     pages,
@@ -222,12 +224,17 @@ export default function WorkspacePreview({
   const { importFiles, importing, error: importError, release } = pdfImport;
   const fileInput = useRef<HTMLInputElement>(null);
   const [reviewing, setReviewing] = useState(false);
+  const [splitExportBusy, setSplitExportBusy] = useState(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (reviewing) reviewHeading.current?.focus();
   }, [reviewing]);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const action = downloads.get(active)?.action;
+  const canImport = !!action && (action.control === "import" || splitting);
+  function chooseFiles(files: File[]) {
+    void importFiles(files, splitting ? "replace" : "append");
+  }
   const option =
     settings[active] ?? action?.defaultOption ?? action?.options?.[0] ?? "";
   const tools = groupTools(group);
@@ -235,11 +242,10 @@ export default function WorkspacePreview({
   const selectionSet = useMemo(() => new Set(selection), [selection]);
   const selected = pages.filter((page) => selectionSet.has(page.id));
   const sourceCount = new Set(pages.map((page) => page.pdf)).size;
+  const singleSplitSource = sourceCount === 1 && !!pages[0]?.pdf;
   const documentName = live
-    ? (pages[0]?.source?.replace(/\.pdf$/i, "") ?? "Merge PDFs")
+    ? (pages[0]?.source?.replace(/\.pdf$/i, "") ?? tool.name)
     : "Studio proposal";
-  const canReview =
-    pages.length > 0 && !importing && (active !== "merge" || sourceCount >= 2);
   const [entries, setEntries] = useState<Record<string, string>>({});
   const fieldKey = active === "search" ? active : active + "/" + option;
   const initialEntry = action?.entries?.[option];
@@ -252,8 +258,21 @@ export default function WorkspacePreview({
   const splitPoints = pages.flatMap((page, index) =>
     selectionSet.has(page.id) && index < pages.length - 1 ? [index + 1] : [],
   );
-  const result: Output[] =
-    outputs.length && active !== "merge"
+  const canReview =
+    pages.length > 0 &&
+    !importing &&
+    (active !== "merge" || sourceCount >= 2) &&
+    (!splitting ||
+      (singleSplitSource && !!action?.splitParts && splitPoints.length > 0));
+  const selectablePages = splitting ? pages.slice(0, -1) : pages;
+  const selectedCount = splitting ? splitPoints.length : selected.length;
+  const allSelected =
+    selectablePages.length > 0 && selectedCount === selectablePages.length;
+  const result: Output[] = splitting
+    ? reviewing && canReview && action?.splitParts
+      ? action.splitParts(pages, documentName, splitPoints)
+      : []
+    : outputs.length && active !== "merge"
       ? outputs
       : [
           {
@@ -321,7 +340,6 @@ export default function WorkspacePreview({
       entry,
       documentName,
       pageIndex,
-      splitPoints,
       cleanupPages,
       direction,
     });
@@ -344,7 +362,7 @@ export default function WorkspacePreview({
     (active === "cleanup" &&
       (!cleanupPages.length || cleanupPages.length === pages.length)) ||
     (active === "delete" && selection.length === pages.length) ||
-    (active === "split" && !splitPoints.length);
+    (splitting && !canReview);
   const actionLabel =
     action?.control === "import"
       ? importing
@@ -502,15 +520,15 @@ export default function WorkspacePreview({
             <section
               className="workspace-canvas"
               onDragOver={
-                action?.control === "import" && !reviewing
+                canImport && !reviewing
                   ? (event) => event.preventDefault()
                   : undefined
               }
               onDrop={
-                action?.control === "import" && !reviewing
+                canImport && !reviewing
                   ? (event) => {
                       event.preventDefault();
-                      void importFiles(Array.from(event.dataTransfer.files));
+                      chooseFiles(Array.from(event.dataTransfer.files));
                     }
                   : undefined
               }
@@ -525,9 +543,11 @@ export default function WorkspacePreview({
                     </h3>
                   </div>
                   <p>
-                    {live
-                      ? "Download a new copy with the pages in the order shown."
-                      : `${result.length} ${result.length === 1 ? "file" : "files"} in this preview. Your original document would stay unchanged.`}
+                    {splitting
+                      ? "Download each part as a separate PDF."
+                      : live
+                        ? "Download a new copy with the pages in the order shown."
+                        : `${result.length} ${result.length === 1 ? "file" : "files"} in this preview. Your original document would stay unchanged.`}
                   </p>
                   <ul>
                     {result.map((file) => (
@@ -561,6 +581,10 @@ export default function WorkspacePreview({
                                 pages={pages}
                                 ids={file.pages}
                                 name={file.name}
+                                blocked={splitting && splitExportBusy}
+                                onBusyChange={
+                                  splitting ? setSplitExportBusy : undefined
+                                }
                               />
                             </Suspense>
                           )}
@@ -587,14 +611,20 @@ export default function WorkspacePreview({
               ) : live && !pages.length ? (
                 <div className="workspace-import-empty">
                   <Icon name="file" />
-                  <h3>Drop your PDFs here</h3>
-                  <p>Pages are added in file order.</p>
+                  <h3>
+                    {splitting ? "Drop your PDF here" : "Drop your PDFs here"}
+                  </h3>
+                  <p>
+                    {splitting
+                      ? "Choose a PDF with at least two pages."
+                      : "Pages are added in file order."}
+                  </p>
                   <button
                     className="flow-text-button"
                     disabled={importing || !action}
                     onClick={() => fileInput.current?.click()}
                   >
-                    Choose PDF files
+                    {splitting ? "Choose PDF" : "Choose PDF files"}
                   </button>
                 </div>
               ) : (
@@ -603,25 +633,26 @@ export default function WorkspacePreview({
                     <label>
                       <input
                         type="checkbox"
-                        disabled={importing}
-                        checked={selection.length === pages.length}
+                        disabled={importing || !selectablePages.length}
+                        checked={allSelected}
                         ref={(input) => {
                           if (input)
                             input.indeterminate =
-                              selection.length > 0 &&
-                              selection.length < pages.length;
+                              selectedCount > 0 && !allSelected;
                         }}
                         onChange={() =>
                           setSelection(
-                            selection.length === pages.length
+                            allSelected
                               ? []
-                              : pages.map((page) => page.id),
+                              : selectablePages.map((page) => page.id),
                           )
                         }
                       />
-                      {selection.length
-                        ? `${selection.length} selected`
-                        : "Select all pages"}
+                      {splitting
+                        ? "One PDF per page"
+                        : selection.length
+                          ? `${selection.length} selected`
+                          : "Select all pages"}
                     </label>
                     <div>
                       <button
@@ -634,61 +665,76 @@ export default function WorkspacePreview({
                     </div>
                   </div>
                   <div className="workspace-page-grid">
-                    {pages.map((page, index) => (
-                      <div className="workspace-page-item" key={page.id}>
-                        <button
-                          className={`workspace-page${selectionSet.has(page.id) ? " is-selected" : ""}`}
-                          disabled={importing}
-                          aria-pressed={selectionSet.has(page.id)}
-                          aria-label={`Select page ${page.id}: ${page.title}`}
-                          onClick={() => togglePage(page.id)}
-                        >
-                          <span className="workspace-page-check">
-                            {selectionSet.has(page.id) && <Icon name="check" />}
-                          </span>
-                          <div
-                            className="sample-paper-frame"
-                            style={{
-                              aspectRatio:
-                                page.size === "Square"
-                                  ? "1"
-                                  : page.size?.startsWith("Letter")
-                                    ? "8.5 / 11"
-                                    : undefined,
-                            }}
+                    {pages.map((page, index) => {
+                      const finalSplitPage =
+                        splitting && index === pages.length - 1;
+                      const marked =
+                        selectionSet.has(page.id) && !finalSplitPage;
+                      return (
+                        <div className="workspace-page-item" key={page.id}>
+                          <button
+                            className={`workspace-page${marked ? " is-selected" : ""}`}
+                            disabled={importing || finalSplitPage}
+                            aria-pressed={marked}
+                            aria-label={
+                              splitting
+                                ? finalSplitPage
+                                  ? `Final page, page ${index + 1}`
+                                  : `Split after page ${index + 1}`
+                                : `Select page ${page.id}: ${page.title}`
+                            }
+                            onClick={() => togglePage(page.id)}
                           >
-                            <Paper page={page} />
-                          </div>
-                        </button>
-                        <div className="workspace-page-meta">
-                          <span>
-                            {index + 1}
-                            <span
-                              className="workspace-page-title"
-                              data-imported={page.pdf ? true : undefined}
-                              title={page.title}
+                            {!finalSplitPage && (
+                              <span className="workspace-page-check">
+                                {marked && <Icon name="check" />}
+                              </span>
+                            )}
+                            <div
+                              className="sample-paper-frame"
+                              style={{
+                                aspectRatio:
+                                  page.size === "Square"
+                                    ? "1"
+                                    : page.size?.startsWith("Letter")
+                                      ? "8.5 / 11"
+                                      : undefined,
+                              }}
                             >
-                              {page.title}
+                              <Paper page={page} />
+                            </div>
+                          </button>
+                          <div className="workspace-page-meta">
+                            <span>
+                              {index + 1}
+                              <span
+                                className="workspace-page-title"
+                                data-imported={page.pdf ? true : undefined}
+                                title={page.title}
+                              >
+                                {page.title}
+                              </span>
                             </span>
-                          </span>
-                          <span title="Source page">
-                            {page.template === 0
-                              ? "Blank"
-                              : `p. ${page.pageIndex !== undefined ? page.pageIndex + 1 : (page.template ?? page.id)}`}
-                          </span>
+                            <span title="Source page">
+                              {page.template === 0
+                                ? "Blank"
+                                : `p. ${page.pageIndex !== undefined ? page.pageIndex + 1 : (page.template ?? page.id)}`}
+                            </span>
+                          </div>
+                          {page.source && !page.pdf && (
+                            <span className="workspace-page-source">
+                              {page.source}
+                            </span>
+                          )}
                         </div>
-                        {page.source && !page.pdf && (
-                          <span className="workspace-page-source">
-                            {page.source}
-                          </span>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                   <div className="workspace-page-hint">
                     <span>
-                      Select pages to apply an action. The p. labels keep track
-                      of their original order.
+                      {splitting
+                        ? "Select a page to end a part there. The final page always ends the last part."
+                        : "Select pages to apply an action. The p. labels keep track of their original order."}
                     </span>
                   </div>
                 </>
@@ -743,6 +789,29 @@ export default function WorkspacePreview({
               ) : (
                 <>
                   <p>{action.description ?? tool.detail}</p>
+                  {canImport && (
+                    <input
+                      hidden
+                      ref={fileInput}
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      multiple={!splitting}
+                      disabled={importing}
+                      onChange={(event) => {
+                        chooseFiles(Array.from(event.target.files ?? []));
+                        event.target.value = "";
+                      }}
+                    />
+                  )}
+                  {splitting && pages.length > 0 && (
+                    <button
+                      className="flow-text-button"
+                      disabled={importing}
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      Choose another PDF
+                    </button>
+                  )}
                   {action.control === "import" ? (
                     <div className="workspace-merge-source">
                       <Icon name="file" />
@@ -756,20 +825,6 @@ export default function WorkspacePreview({
                           ? "Add at least two PDFs to merge."
                           : "New pages are added at the end."}
                       </span>
-                      <input
-                        hidden
-                        ref={fileInput}
-                        type="file"
-                        accept=".pdf,application/pdf"
-                        multiple
-                        disabled={importing}
-                        onChange={(event) => {
-                          void importFiles(
-                            Array.from(event.target.files ?? []),
-                          );
-                          event.target.value = "";
-                        }}
-                      />
                     </div>
                   ) : active === "compress" ? (
                     <fieldset className="workspace-options">
@@ -789,17 +844,25 @@ export default function WorkspacePreview({
                       ))}
                       <p>Size estimates appear after processing.</p>
                     </fieldset>
-                  ) : needsSelection ? (
+                  ) : needsSelection && (!splitting || pages.length > 0) ? (
                     <div className="workspace-selection-summary">
-                      <span>Selected pages</span>
+                      <span>
+                        {splitting ? "Split after pages" : "Selected pages"}
+                      </span>
                       <strong>
-                        {selected.length
-                          ? selected.map((page) => page.id).join(", ")
-                          : "None selected"}
+                        {splitting
+                          ? splitPoints.join(", ") || "None selected"
+                          : selected.length
+                            ? selected.map((page) => page.id).join(", ")
+                            : "None selected"}
                       </strong>
                       <p>
-                        {active === "split"
-                          ? `${splitPoints.length + 1} output ${splitPoints.length ? "files" : "file"}`
+                        {splitting
+                          ? !singleSplitSource
+                            ? "Choose one PDF to split."
+                            : pages.length === 1
+                              ? "Choose a PDF with at least two pages to split."
+                              : `${splitPoints.length + 1} output ${splitPoints.length ? "files" : "file"}`
                           : `${selected.length} of ${pages.length} pages`}
                       </p>
                     </div>
@@ -876,7 +939,9 @@ export default function WorkspacePreview({
                       onClick={
                         active === "merge"
                           ? () => fileInput.current?.click()
-                          : () => applyAction()
+                          : splitting
+                            ? () => setReviewing(true)
+                            : () => applyAction()
                       }
                     >
                       {actionLabel}

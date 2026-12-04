@@ -29,7 +29,7 @@ export function useWorkspaceDocument(initial: WorkspacePage[]) {
   const [message, setMessage] = useState(
     initial.length
       ? "Choose an action, then select the pages you want to work with."
-      : "Choose PDFs from your device to start merging.",
+      : "Choose a PDF from your device to get started.",
   );
   return {
     pages,
@@ -61,8 +61,15 @@ export function usePdfImport(state: ReturnType<typeof useWorkspaceDocument>) {
     batch.abort();
     batches.current.delete(batch);
   }
-  async function importFiles(files: File[]) {
+  async function importFiles(
+    files: File[],
+    mode: "append" | "replace" = "append",
+  ) {
     if (!files.length || pending.current) return;
+    if (mode === "replace" && files.length !== 1) {
+      setError("Choose one PDF at a time to split.");
+      return;
+    }
     pending.current = true;
     setImporting(true);
     setError("");
@@ -95,7 +102,8 @@ export function usePdfImport(state: ReturnType<typeof useWorkspaceDocument>) {
         ...current,
         { pages, outputs, selection, importBatch: batch },
       ]);
-      state.setPages([...pages, ...added]);
+      state.setPages(mode === "replace" ? added : [...pages, ...added]);
+      if (mode === "replace") state.setSelection([]);
       state.setOutputs([]);
       state.setMessage(
         `Added ${added.length} ${added.length === 1 ? "page" : "pages"} from ${files.map((file) => file.name).join(", ")}.`,

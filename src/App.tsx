@@ -65,7 +65,11 @@ function WorkspaceFlow({
 }
 
 function Routes() {
-  const [route, setRoute] = useState(window.location.hash);
+  const [hash, setRoute] = useState(window.location.hash);
+  const route =
+    hash === "#tools/split" || hash === "#split"
+      ? "#workspace/pages?tools=split"
+      : hash;
   useEffect(() => {
     const updateRoute = () => {
       const nextRoute = window.location.hash;

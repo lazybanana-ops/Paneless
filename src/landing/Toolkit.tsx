@@ -64,7 +64,7 @@ export function Toolkit() {
         ))}
       </div>
       <p className="landing-section-note">
-        Choose Merge PDFs in Page edit to work with your own files.
+        Use Page edit to merge or split your own PDFs.
       </p>
     </section>
   );

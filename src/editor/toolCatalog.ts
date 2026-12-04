@@ -84,7 +84,7 @@ export const firstReleaseTools: PdfTool[] = [
     description: "Break a document into parts",
     detail: "Split by page range or make one PDF per page.",
     icon: "split",
-    ready: false,
+    ready: true,
   },
   {
     id: "images-to-pdf",

@@ -224,6 +224,7 @@ export default function WorkspacePreview({
   const { importFiles, importing, error: importError, release } = pdfImport;
   const fileInput = useRef<HTMLInputElement>(null);
   const [reviewing, setReviewing] = useState(false);
+  const [splitExportBusy, setSplitExportBusy] = useState(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (reviewing) reviewHeading.current?.focus();
@@ -241,6 +242,7 @@ export default function WorkspacePreview({
   const selectionSet = useMemo(() => new Set(selection), [selection]);
   const selected = pages.filter((page) => selectionSet.has(page.id));
   const sourceCount = new Set(pages.map((page) => page.pdf)).size;
+  const singleSplitSource = sourceCount === 1 && !!pages[0]?.pdf;
   const documentName = live
     ? (pages[0]?.source?.replace(/\.pdf$/i, "") ?? tool.name)
     : "Studio proposal";
@@ -260,13 +262,14 @@ export default function WorkspacePreview({
     pages.length > 0 &&
     !importing &&
     (active !== "merge" || sourceCount >= 2) &&
-    (!splitting || (!!action?.splitParts && splitPoints.length > 0));
+    (!splitting ||
+      (singleSplitSource && !!action?.splitParts && splitPoints.length > 0));
   const selectablePages = splitting ? pages.slice(0, -1) : pages;
   const selectedCount = splitting ? splitPoints.length : selected.length;
   const allSelected =
     selectablePages.length > 0 && selectedCount === selectablePages.length;
   const result: Output[] = splitting
-    ? reviewing && action?.splitParts
+    ? reviewing && canReview && action?.splitParts
       ? action.splitParts(pages, documentName, splitPoints)
       : []
     : outputs.length && active !== "merge"
@@ -578,6 +581,10 @@ export default function WorkspacePreview({
                                 pages={pages}
                                 ids={file.pages}
                                 name={file.name}
+                                blocked={splitting && splitExportBusy}
+                                onBusyChange={
+                                  splitting ? setSplitExportBusy : undefined
+                                }
                               />
                             </Suspense>
                           )}
@@ -851,9 +858,11 @@ export default function WorkspacePreview({
                       </strong>
                       <p>
                         {splitting
-                          ? pages.length === 1
-                            ? "Choose a PDF with at least two pages to split."
-                            : `${splitPoints.length + 1} output ${splitPoints.length ? "files" : "file"}`
+                          ? !singleSplitSource
+                            ? "Choose one PDF to split."
+                            : pages.length === 1
+                              ? "Choose a PDF with at least two pages to split."
+                              : `${splitPoints.length + 1} output ${splitPoints.length ? "files" : "file"}`
                           : `${selected.length} of ${pages.length} pages`}
                       </p>
                     </div>

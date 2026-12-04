@@ -6,10 +6,14 @@ export function MergedDownload({
   pages,
   ids,
   name,
+  blocked = false,
+  onBusyChange,
 }: {
   pages: WorkspacePage[];
   ids: number[];
   name: string;
+  blocked?: boolean;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const worker = useRef<Worker | null>(null);
   const url = useRef("");
@@ -18,21 +22,27 @@ export function MergedDownload({
   const [busy, setBusy] = useState(false);
   useEffect(
     () => () => {
-      worker.current?.terminate();
+      if (worker.current) {
+        worker.current.terminate();
+        worker.current = null;
+        onBusyChange?.(false);
+      }
       if (url.current) URL.revokeObjectURL(url.current);
     },
-    [],
+    [onBusyChange],
   );
 
   function finish() {
     worker.current?.terminate();
     worker.current = null;
     setBusy(false);
+    onBusyChange?.(false);
   }
 
   function download() {
-    if (worker.current) return;
+    if (worker.current || blocked) return;
     setBusy(true);
+    onBusyChange?.(true);
     setError("");
     try {
       const byId = new Map(pages.map((page) => [page.id, page]));
@@ -59,17 +69,24 @@ export function MergedDownload({
       task.onmessage = ({
         data,
       }: MessageEvent<{ bytes?: Uint8Array; error?: string }>) => {
-        if (data.bytes) {
-          url.current = URL.createObjectURL(
-            new Blob([new Uint8Array(data.bytes)], { type: "application/pdf" }),
-          );
-          const link = document.createElement("a");
-          link.href = url.current;
-          link.download = name;
-          link.click();
-          setResult(url.current);
-        } else setError(data.error ?? "Could not prepare this PDF.");
-        finish();
+        try {
+          if (data.bytes) {
+            url.current = URL.createObjectURL(
+              new Blob([new Uint8Array(data.bytes)], {
+                type: "application/pdf",
+              }),
+            );
+            const link = document.createElement("a");
+            link.href = url.current;
+            link.download = name;
+            link.click();
+            setResult(url.current);
+          } else setError(data.error ?? "Could not prepare this PDF.");
+        } catch {
+          setError("Could not download this PDF. Try again.");
+        } finally {
+          finish();
+        }
       };
       task.onerror = () => {
         setError("Could not prepare this PDF. Try again or use smaller files.");
@@ -88,7 +105,11 @@ export function MergedDownload({
           Download again
         </a>
       ) : (
-        <button className="flow-button" onClick={download} disabled={busy}>
+        <button
+          className="flow-button"
+          onClick={download}
+          disabled={busy || blocked}
+        >
           {busy ? "Preparing PDF…" : "Download PDF"}
         </button>
       )}
